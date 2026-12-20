@@ -70,9 +70,13 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">
                         Pilih Tanggal <span class="text-red-500">*</span>
                     </label>
-                    <input type="date" name="date" required min="{{ date('Y-m-d') }}"
-                           value="{{ old('date', date('Y-m-d')) }}"
-                           class="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">
+                    <x-itihasa-datepicker
+                        name="date"
+                        :value="old('date', date('Y-m-d'))"
+                        :min="date('Y-m-d')"
+                        :required="true"
+                        theme="admin"
+                    />
                 </div>
 
                 <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3">

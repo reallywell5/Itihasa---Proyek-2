@@ -277,4 +277,96 @@ class PetugasOfflineBookingTest extends TestCase
         $response->assertSessionHasErrors('jumlah_anggota');
         $this->assertDatabaseCount('bookings', 0);
     }
+
+    public function test_qris_offline_booking_requires_rrn_code(): void
+    {
+        $response = $this->actingAs($this->petugasA)
+            ->post(route('petugas.offline-booking.store'), [
+                'booking_type' => 'individu',
+                'nama_lengkap' => 'Dina Marlina',
+                'payment_method' => 'qris',
+                'ticket_id' => $this->adultTicketA->id,
+                'quantity' => 2,
+            ]);
+
+        $response->assertSessionHasErrors('qris_rrn');
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_qris_offline_booking_saves_rrn_and_shows_nominal_on_receipt(): void
+    {
+        $response = $this->actingAs($this->petugasA)
+            ->post(route('petugas.offline-booking.store'), [
+                'booking_type' => 'individu',
+                'nama_lengkap' => 'Dina Marlina',
+                'payment_method' => 'qris',
+                'qris_rrn' => '435512098765',
+                'ticket_id' => $this->adultTicketA->id,
+                'quantity' => 2,
+            ]);
+
+        $transaction = Transaction::first();
+        $this->assertNotNull($transaction);
+        $this->assertSame('qris', $transaction->payment_method);
+        $this->assertSame('435512098765', $transaction->qris_rrn);
+        $this->assertSame(40000, (int) $transaction->total_amount);
+
+        $response->assertRedirect(route('petugas.offline-booking.receipt', $transaction->id));
+
+        $this->actingAs($this->petugasA)
+            ->get(route('petugas.offline-booking.receipt', $transaction->id))
+            ->assertOk()
+            ->assertSee('Nominal Pembelian Tiket')
+            ->assertSee('Rp 40.000')
+            ->assertSee('Kode RRN (QRIS)')
+            ->assertSee('435512098765');
+    }
+
+    public function test_pengunjung_page_shows_total_tickets_sold_instead_of_transaction_count(): void
+    {
+        $this->actingAs($this->petugasA)
+            ->post(route('petugas.offline-booking.store'), [
+                'booking_type' => 'rombongan',
+                'nama_lengkap' => 'Yanto',
+                'nama_rombongan' => 'ULBI',
+                'jumlah_anggota' => 10,
+                'payment_method' => 'qris',
+                'qris_rrn' => '998877665544',
+                'adult_ticket_id' => $this->adultTicketA->id,
+                'child_ticket_id' => $this->childTicketA->id,
+                'adult_qty' => 5,
+                'child_qty' => 5,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($this->petugasA)
+            ->post(route('petugas.offline-booking.store'), [
+                'booking_type' => 'individu',
+                'nama_lengkap' => 'Dodi',
+                'payment_method' => 'cash',
+                'ticket_id' => $this->adultTicketA->id,
+                'quantity' => 3,
+            ])
+            ->assertRedirect();
+
+        $response = $this->actingAs($this->petugasA)
+            ->get(route('petugas.pengunjung'));
+
+        $response->assertOk();
+        $response->assertSee('Jumlah Tiket yang Terjual');
+        $response->assertDontSee('Total Transaksi');
+        $response->assertViewHas('totalTicketsSold', 13);
+        $response->assertSee('RRN: 998877665544');
+    }
+
+    public function test_booking_page_uses_itihasa_calendar_instead_of_native_date_input(): void
+    {
+        $response = $this->actingAs($this->visitorUser)
+            ->get(route('user.booking', $this->museumA->id));
+
+        $response->assertOk();
+        $response->assertSee('data-itihasa-datepicker', false);
+        $response->assertDontSee('Kalender Itihasa');
+        $response->assertDontSee('type="date"', false);
+    }
 }

@@ -136,18 +136,25 @@
                     <label class="block text-xs font-bold text-slate-700 mb-1">
                         Tgl Mulai <span class="text-red-500">*</span>
                     </label>
-                    <input type="date" name="start_date" required
-                           value="{{ old('start_date', $promo->start_date?->format('Y-m-d')) }}"
-                           class="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">
+                    <x-itihasa-datepicker
+                        name="start_date"
+                        :value="old('start_date', $promo->start_date?->format('Y-m-d'))"
+                        :required="true"
+                        theme="admin"
+                    />
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">
                         Tgl Selesai <span class="text-red-500">*</span>
                     </label>
-                    <input type="date" name="end_date" required
-                           value="{{ old('end_date', $promo->end_date?->format('Y-m-d')) }}"
-                           class="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-slate-800 focus:ring-2 focus:ring-blue-500">
+                    <x-itihasa-datepicker
+                        name="end_date"
+                        :value="old('end_date', $promo->end_date?->format('Y-m-d'))"
+                        :required="true"
+                        theme="admin"
+                        align="right"
+                    />
                 </div>
             </div>
 

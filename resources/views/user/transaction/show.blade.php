@@ -182,8 +182,13 @@
 
                                     <div>
                                         <label class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">Pilih Tanggal Baru <span class="text-[#8C3B2B]">*</span></label>
-                                        <input type="date" name="new_visit_date" required min="{{ \Carbon\Carbon::tomorrow()->toDateString() }}"
-                                               class="w-full px-3.5 py-2.5 text-xs bg-[#F8F7F4] border border-neutral-200 rounded-md focus:bg-white focus:border-[#8C3B2B] focus:outline-none transition">
+                                        <x-itihasa-datepicker
+                                            name="new_visit_date"
+                                            :value="old('new_visit_date', \Carbon\Carbon::tomorrow()->toDateString())"
+                                            :min="\Carbon\Carbon::tomorrow()->toDateString()"
+                                            :required="true"
+                                            theme="user"
+                                        />
                                     </div>
 
                                     <div>

@@ -74,6 +74,7 @@
             $defaultJumlahAnggota = $defaultAdultQty + $defaultChildQty;
             $defaultSlot = old('time_slot', $timeSlots[0]['time'] ?? '');
             $defaultPayment = old('payment_method', 'cash');
+            $defaultQrisRrn = old('qris_rrn', '');
         @endphp
 
         {{-- ERRORS --}}
@@ -99,6 +100,7 @@
                   namaLengkap: @js(old('nama_lengkap', '')),
                   namaRombongan: @js(old('nama_rombongan', '')),
                   paymentMethod: @js($defaultPayment),
+                  qrisRrn: @js($defaultQrisRrn),
                   timeSlot: @js($defaultSlot),
                   tickets: @js($ticketsJs),
                   selectedTicketId: {{ $defaultTicketId }},
@@ -300,6 +302,68 @@
                                 </div>
                             @endif
                         </div>
+
+                        {{-- DETAIL PEMBAYARAN QRIS LOKET (NOMINAL PEMBELIAN TIKET + KODE RRN) --}}
+                        <div x-show="paymentMethod === 'qris'"
+                             x-cloak
+                             x-transition
+                             class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3.5">
+                            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-emerald-200/70">
+                                <div>
+                                    <p class="text-[10px] font-bold uppercase tracking-widest text-emerald-700">Verifikasi QRIS Loket</p>
+                                    <p class="text-xs text-slate-600 mt-0.5">
+                                        Pastikan nominal pembayaran sesuai dan catat Kode RRN dari bukti bayar QRIS pengunjung.
+                                    </p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-bold uppercase tracking-wider shrink-0">
+                                    QRIS
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                {{-- NOMINAL PEMBELIAN TIKET --}}
+                                <div>
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <label class="block text-xs font-bold text-slate-700">
+                                            Nominal Pembelian Tiket
+                                        </label>
+                                        <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                            Otomatis
+                                        </span>
+                                    </div>
+                                    <div class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-emerald-200 text-sm sm:text-base font-black text-emerald-700 flex items-center justify-between">
+                                        <span x-text="formatRp(totalPrice)"></span>
+                                        <span class="text-[10px] font-semibold text-slate-400" x-text="totalTickets + ' tiket'"></span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-500 mt-1">
+                                        Nominal yang harus dibayar pengunjung via QRIS loket.
+                                    </p>
+                                </div>
+
+                                {{-- KODE RRN --}}
+                                <div>
+                                    <label for="qris_rrn" class="block text-xs font-bold text-slate-700 mb-1.5">
+                                        Kode RRN (Retrieval Reference Number) <span class="text-red-500">*</span>
+                                    </label>
+                                    <input type="text"
+                                           id="qris_rrn"
+                                           name="qris_rrn"
+                                           x-model="qrisRrn"
+                                           :required="paymentMethod === 'qris'"
+                                           :disabled="paymentMethod !== 'qris'"
+                                           maxlength="50"
+                                           placeholder="Contoh: 435512098765"
+                                           class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-mono uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition">
+                                    @error('qris_rrn')
+                                        <p class="text-[11px] text-red-600 font-semibold mt-1">{{ $message }}</p>
+                                    @else
+                                        <p class="text-[11px] text-slate-500 mt-1">
+                                            Masukkan 12 digit/kode RRN yang tertera pada struk QRIS.
+                                        </p>
+                                    @enderror
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     {{-- 03. PILIH TIKET --}}
@@ -474,6 +538,20 @@
                                         Pembayaran:
                                         <span class="font-semibold text-slate-800" x-text="paymentMethod === 'cash' ? 'Tunai (Loket)' : 'QRIS Loket'"></span>
                                     </p>
+                                    <template x-if="paymentMethod === 'qris'">
+                                        <div class="mt-2 p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-100 space-y-1">
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-[11px] text-slate-500">Nominal QRIS:</span>
+                                                <span class="text-xs font-bold text-emerald-700" x-text="formatRp(totalPrice)"></span>
+                                            </div>
+                                            <div class="flex items-center justify-between gap-2">
+                                                <span class="text-[11px] text-slate-500">Kode RRN:</span>
+                                                <span class="text-[11px] font-mono font-bold uppercase"
+                                                      :class="qrisRrn ? 'text-slate-800' : 'text-amber-600'"
+                                                      x-text="qrisRrn || 'Belum diisi'"></span>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
 

@@ -10,6 +10,7 @@ class Transaction extends Model
         'booking_id',
         'invoice_code',
         'payment_method',
+        'qris_rrn',
         'subtotal',
         'total_amount',
         'payment_status',

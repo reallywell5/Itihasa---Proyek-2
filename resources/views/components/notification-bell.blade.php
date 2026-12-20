@@ -44,15 +44,17 @@
     {{-- BELL BUTTON --}}
     <button type="button"
             @click="notifOpen = !notifOpen"
-            class="relative p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition focus:outline-none focus:ring-2 focus:ring-purple-500"
-            title="Pusat Notifikasi & Broadcast">
-        <svg class="w-5 h-5 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full transition duration-200 focus:outline-none focus:ring-2 focus:ring-[#8C3B2B]/30 cursor-pointer"
+            :class="{{ ($isTransparentHeader ?? false) ? 'true' : 'false' }} && !scrolled ? 'text-white/90 hover:text-[#C59B27] hover:bg-white/10' : 'text-[#5A5A5A] hover:text-[#8C3B2B] hover:bg-neutral-200/60'"
+            title="Pusat Notifikasi & Broadcast"
+            aria-label="Pusat Notifikasi">
+        <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
         </svg>
 
         {{-- UNREAD BADGE --}}
         <template x-if="unread > 0">
-            <span class="absolute top-1.5 right-1.5 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-rose-600 text-[9px] font-black text-white ring-2 ring-white animate-pulse"
+            <span class="absolute top-0 right-0 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#8C3B2B] text-[9px] font-bold leading-none text-white ring-2 ring-[#F8F7F4] shadow-xs"
                   x-text="unread > 9 ? '9+' : unread">
             </span>
         </template>
@@ -71,18 +73,18 @@
          style="display: none;">
 
         {{-- DROPDOWN HEADER --}}
-        <div class="px-4 py-3 bg-slate-50/80 flex items-center justify-between">
+        <div class="px-4 py-3 bg-[#F8F7F4] flex items-center justify-between">
             <div class="flex items-center gap-2">
-                <span class="font-bold text-xs text-slate-800">Notification Center</span>
+                <span class="font-bold text-xs text-[#1A1A1A]">Pusat Notifikasi</span>
                 <template x-if="unread > 0">
-                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-rose-100 text-rose-700" x-text="unread + ' baru'"></span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#8C3B2B]/10 text-[#8C3B2B]" x-text="unread + ' baru'"></span>
                 </template>
             </div>
 
             <template x-if="unread > 0">
                 <button type="button"
                         @click="markAllRead()"
-                        class="text-[11px] font-bold text-purple-600 hover:text-purple-800 transition">
+                        class="text-[11px] font-semibold text-[#8C3B2B] hover:text-[#732F21] transition cursor-pointer">
                     Tandai Semua Dibaca
                 </button>
             </template>
@@ -145,9 +147,9 @@
         </div>
 
         {{-- DROPDOWN FOOTER --}}
-        <div class="p-2.5 bg-slate-50 text-center">
+        <div class="p-2.5 bg-[#F8F7F4] text-center">
             <a href="{{ route('notifications.index') }}"
-               class="text-xs font-bold text-purple-600 hover:text-purple-800 inline-flex items-center gap-1 transition">
+               class="text-xs font-semibold text-[#8C3B2B] hover:text-[#732F21] inline-flex items-center gap-1 transition">
                 <span>Lihat Seluruh Riwayat Notifikasi</span>
                 <span>→</span>
             </a>

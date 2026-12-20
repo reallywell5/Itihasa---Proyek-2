@@ -18,15 +18,54 @@
 @php
     $isTransparentHeader = View::hasSection('transparent_header');
     $isFullBleed = View::hasSection('full_bleed') || $isTransparentHeader;
+    $isHomeRoute = request()->routeIs('user.home') || request()->routeIs('landing');
 @endphp
 
 <body x-data="{
         open: false,
-        scrolled: false
+        scrolled: false,
+        isHome: {{ $isHomeRoute ? 'true' : 'false' }},
+        activeSection: {{ $isHomeRoute ? "'beranda'" : "''" }},
+        updateActiveSection() {
+            if (!this.isHome) {
+                this.activeSection = '';
+                return;
+            }
+            const sections = ['kunjungan', 'pameran', 'koleksi', 'tentang'];
+            const scrollPos = window.scrollY + 140;
+            if (window.scrollY < 200) {
+                this.activeSection = 'beranda';
+                return;
+            }
+            let matched = 'beranda';
+            for (const id of sections) {
+                const el = document.getElementById(id);
+                if (el && el.offsetTop <= scrollPos) {
+                    matched = id;
+                }
+            }
+            this.activeSection = matched;
+        }
       }"
       x-init="
         scrolled = window.scrollY > 36;
-        window.addEventListener('scroll', () => { scrolled = window.scrollY > 36; }, { passive: true });
+        if (isHome && window.location.hash) {
+            const hashId = window.location.hash.replace('#', '');
+            if (['kunjungan', 'pameran', 'koleksi', 'tentang'].includes(hashId)) {
+                activeSection = hashId;
+            }
+        } else {
+            updateActiveSection();
+        }
+        window.addEventListener('scroll', () => {
+            scrolled = window.scrollY > 36;
+            updateActiveSection();
+        }, { passive: true });
+        window.addEventListener('hashchange', () => {
+            if (!isHome) return;
+            const hashId = window.location.hash.replace('#', '');
+            activeSection = ['kunjungan', 'pameran', 'koleksi', 'tentang'].includes(hashId) ? hashId : 'beranda';
+        });
       "
       class="bg-[#F8F7F4] text-[#1A1A1A] antialiased min-h-screen flex flex-col justify-between selection:bg-[#8C3B2B] selection:text-white">
 
@@ -211,28 +250,58 @@
                 {{-- CENTER: CLEAN DESKTOP NAVIGATION MENU --}}
                 <nav class="hidden lg:flex items-center gap-7 text-xs font-medium tracking-wide">
                     <a href="{{ route('user.home') }}"
-                       class="nav-underline py-1 transition-colors duration-300 {{ request()->routeIs('user.home') || request()->routeIs('landing') ? 'is-active' : '' }}"
-                       :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/95 hover:text-white' : 'text-[#1A1A1A] hover:text-[#B8860B]'">
+                       @click="if (isHome) activeSection = 'beranda'"
+                       class="nav-underline py-1 transition-colors duration-300"
+                       :class="[
+                           activeSection === 'beranda' ? 'is-active font-semibold' : '',
+                           {{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                               ? (activeSection === 'beranda' ? 'text-white' : 'text-white/85 hover:text-white')
+                               : (activeSection === 'beranda' ? 'text-[#1A1A1A]' : 'text-[#5A5A5A] hover:text-[#1A1A1A]')
+                       ]">
                         Beranda
                     </a>
                     <a href="{{ route('user.home') }}#kunjungan"
+                       @click="if (isHome) activeSection = 'kunjungan'"
                        class="nav-underline py-1 transition-colors duration-300"
-                       :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/85 hover:text-white' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'">
+                       :class="[
+                           activeSection === 'kunjungan' ? 'is-active font-semibold' : '',
+                           {{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                               ? (activeSection === 'kunjungan' ? 'text-white' : 'text-white/85 hover:text-white')
+                               : (activeSection === 'kunjungan' ? 'text-[#1A1A1A]' : 'text-[#5A5A5A] hover:text-[#1A1A1A]')
+                       ]">
                         Kunjungan
                     </a>
                     <a href="{{ route('user.home') }}#pameran"
+                       @click="if (isHome) activeSection = 'pameran'"
                        class="nav-underline py-1 transition-colors duration-300"
-                       :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/85 hover:text-white' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'">
+                       :class="[
+                           activeSection === 'pameran' ? 'is-active font-semibold' : '',
+                           {{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                               ? (activeSection === 'pameran' ? 'text-white' : 'text-white/85 hover:text-white')
+                               : (activeSection === 'pameran' ? 'text-[#1A1A1A]' : 'text-[#5A5A5A] hover:text-[#1A1A1A]')
+                       ]">
                         Pameran &amp; Acara
                     </a>
                     <a href="{{ route('user.home') }}#koleksi"
+                       @click="if (isHome) activeSection = 'koleksi'"
                        class="nav-underline py-1 transition-colors duration-300"
-                       :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/85 hover:text-white' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'">
+                       :class="[
+                           activeSection === 'koleksi' ? 'is-active font-semibold' : '',
+                           {{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                               ? (activeSection === 'koleksi' ? 'text-white' : 'text-white/85 hover:text-white')
+                               : (activeSection === 'koleksi' ? 'text-[#1A1A1A]' : 'text-[#5A5A5A] hover:text-[#1A1A1A]')
+                       ]">
                         Koleksi
                     </a>
                     <a href="{{ route('user.home') }}#tentang"
+                       @click="if (isHome) activeSection = 'tentang'"
                        class="nav-underline py-1 transition-colors duration-300"
-                       :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/85 hover:text-white' : 'text-[#5A5A5A] hover:text-[#1A1A1A]'">
+                       :class="[
+                           activeSection === 'tentang' ? 'is-active font-semibold' : '',
+                           {{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled
+                               ? (activeSection === 'tentang' ? 'text-white' : 'text-white/85 hover:text-white')
+                               : (activeSection === 'tentang' ? 'text-[#1A1A1A]' : 'text-[#5A5A5A] hover:text-[#1A1A1A]')
+                       ]">
                         Tentang Kami
                     </a>
                 </nav>
@@ -356,16 +425,16 @@
 
                         <a href="{{ route('user.wishlist') }}"
                            title="Wishlist"
-                           class="hidden sm:inline-flex p-2 rounded-sm transition duration-300"
-                           :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/90 hover:text-[#C59B27]' : 'text-[#5A5A5A] hover:text-[#8C3B2B]'">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                           class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full transition duration-200"
+                           :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'text-white/90 hover:text-[#C59B27] hover:bg-white/10' : 'text-[#5A5A5A] hover:text-[#8C3B2B] hover:bg-neutral-200/60'">
+                            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/>
                             </svg>
                         </a>
 
                         <a href="{{ $targetDashboard }}"
                            title="{{ Auth::user()->name }} ({{ $dashboardTitle }})"
-                           class="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs border transition duration-300 {{ request()->routeIs('user.profile') ? 'ring-2 ring-[#B8860B] ring-offset-1' : '' }}"
+                           class="w-9 h-9 rounded-full flex items-center justify-center font-semibold text-xs border transition duration-200 {{ request()->routeIs('user.profile') ? 'ring-2 ring-[#B8860B] ring-offset-1' : '' }}"
                            :class="{{ $isTransparentHeader ? 'true' : 'false' }} && !scrolled ? 'bg-white/15 text-white border-white/40 hover:bg-white hover:text-[#1A1A1A]' : 'bg-[#1A1A1A] text-white border-[#1A1A1A] hover:bg-[#8C3B2B] hover:border-[#8C3B2B]'">
                             {{ strtoupper(substr(Auth::user()->name ?? 'U', 0, 1)) }}
                         </a>

@@ -96,13 +96,14 @@
                     <label for="visit-date" class="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
                         Tanggal Kunjungan <span class="text-[#8C3B2B]">*</span>
                     </label>
-                    <input type="date"
-                           name="visit_date"
-                           id="visit-date"
-                           required
-                           min="{{ date('Y-m-d') }}"
-                           value="{{ old('visit_date', date('Y-m-d')) }}"
-                           class="w-full px-3.5 py-2.5 rounded-md bg-[#F8F7F4] border border-neutral-200 text-xs sm:text-sm text-[#1A1A1A] focus:bg-white focus:outline-none focus:border-[#8C3B2B] transition">
+                    <x-itihasa-datepicker
+                        name="visit_date"
+                        id="visit-date"
+                        :value="old('visit_date', date('Y-m-d'))"
+                        :min="date('Y-m-d')"
+                        :required="true"
+                        theme="user"
+                    />
 
                     <p id="quota-loading" class="text-xs text-[#5A5A5A] mt-2 hidden">
                         Memeriksa ketersediaan kuota tiket...

@@ -89,6 +89,20 @@
                     {{ $transaction->payment_method === 'cash' ? 'Tunai (Loket)' : strtoupper(str_replace('_', ' ', $transaction->payment_method)) }}
                 </span>
             </div>
+            @if ($transaction->payment_method === 'qris')
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-500">Nominal Pembelian Tiket</span>
+                    <span class="font-bold text-emerald-700">
+                        Rp {{ number_format($transaction->total_amount, 0, ',', '.') }}
+                    </span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span class="text-slate-500">Kode RRN (QRIS)</span>
+                    <span class="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
+                        {{ $transaction->qris_rrn ?: '-' }}
+                    </span>
+                </div>
+            @endif
             <div class="flex justify-between gap-4">
                 <span class="text-slate-500">Petugas Loket / Gate</span>
                 <span class="font-bold text-slate-800">{{ $transaction->scannedBy?->name ?? auth()->user()->name }}</span>

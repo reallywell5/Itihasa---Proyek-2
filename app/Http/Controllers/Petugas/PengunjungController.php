@@ -36,12 +36,32 @@ class PengunjungController extends Controller
         $totalPaxFromScans = (int) $transactions->sum('scanned_pax');
         $totalVisitors = max($totalPaxFromSummary, $totalPaxFromScans, $transactions->count());
 
+        $totalTicketsSold = (int) $transactions->sum(function (Transaction $transaction): int {
+            $booking = $transaction->booking;
+            if (! $booking) {
+                return max((int) ($transaction->scanned_pax ?? 0), 1);
+            }
+
+            $itemsQty = collect($booking->ticket_items)->sum(fn (array $item): int => (int) ($item['qty'] ?? 0));
+            if ($itemsQty > 0) {
+                return $itemsQty;
+            }
+
+            $summaryQty = (int) ($booking->adult_qty ?? 0) + (int) ($booking->student_qty ?? 0) + (int) ($booking->child_qty ?? 0);
+            if ($summaryQty > 0) {
+                return $summaryQty;
+            }
+
+            return max((int) ($booking->jumlah_anggota ?? 0), (int) ($transaction->scanned_pax ?? 0), 1);
+        });
+
         return view('petugas.pengunjung', compact(
             'transactions',
             'adultCount',
             'studentCount',
             'childCount',
-            'totalVisitors'
+            'totalVisitors',
+            'totalTicketsSold'
         ));
     }
 }

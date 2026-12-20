@@ -27,6 +27,14 @@ class StoreOfflineBookingRequest extends FormRequest
             'booking_type' => ['required', 'string', Rule::in(['individu', 'rombongan'])],
             'nama_lengkap' => ['required', 'string', 'max:255'],
             'payment_method' => ['required', 'string', Rule::in(['cash', 'qris'])],
+            'qris_rrn' => [
+                Rule::requiredIf(fn () => $this->input('payment_method') === 'qris'),
+                'nullable',
+                'string',
+                'min:6',
+                'max:50',
+                'regex:/^[A-Za-z0-9\-]+$/',
+            ],
             'time_slot' => ['nullable', 'string', 'max:100'],
 
             // Mode Individu
@@ -89,6 +97,10 @@ class StoreOfflineBookingRequest extends FormRequest
             'jumlah_anggota.required' => 'Jumlah anggota rombongan wajib diisi.',
             'adult_ticket_id.exists' => 'Tiket kategori Dewasa tidak valid untuk museum Anda.',
             'child_ticket_id.exists' => 'Tiket kategori Anak-anak tidak valid untuk museum Anda.',
+            'qris_rrn.required' => 'Kode RRN wajib diisi untuk pembayaran melalui QRIS Loket.',
+            'qris_rrn.min' => 'Kode RRN minimal terdiri dari 6 karakter.',
+            'qris_rrn.max' => 'Kode RRN maksimal 50 karakter.',
+            'qris_rrn.regex' => 'Kode RRN hanya boleh berisi huruf, angka, dan tanda hubung.',
         ];
     }
 

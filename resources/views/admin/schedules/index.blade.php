@@ -49,8 +49,14 @@
 
         {{-- CUSTOM DATE FORM --}}
         <form method="GET" action="{{ route('admin.schedules.index') }}" class="flex flex-wrap items-center gap-2">
-            <input type="date" name="date" value="{{ $selectedDate }}"
-                   class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#1e3a8a]">
+            <x-itihasa-datepicker
+                name="date"
+                :value="$selectedDate"
+                theme="admin"
+                :compact="true"
+                align="right"
+                placeholder="Pilih tanggal..."
+            />
 
             <select name="type" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-800 font-medium focus:ring-2 focus:ring-[#1e3a8a]">
                 <option value="">Semua Tipe</option>

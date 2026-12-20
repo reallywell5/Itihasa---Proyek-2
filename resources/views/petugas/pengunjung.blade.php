@@ -30,8 +30,11 @@
     {{-- RINGKASAN KANAL ONLINE VS OFFLINE --}}
     <div class="grid grid-cols-3 gap-3 sm:gap-4">
         <div class="bg-white rounded-xl border border-slate-100 p-3.5 sm:p-4 shadow-sm">
-            <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Transaksi</p>
-            <p class="text-xl sm:text-2xl font-black text-slate-800 mt-1">{{ $transactions->count() }}</p>
+            <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">Jumlah Tiket yang Terjual</p>
+            <p class="text-xl sm:text-2xl font-black text-slate-800 mt-1">
+                {{ number_format($totalTicketsSold) }}
+                <span class="text-xs font-semibold text-slate-400">tiket</span>
+            </p>
         </div>
         <div class="bg-white rounded-xl border border-sky-100 p-3.5 sm:p-4 shadow-sm">
             <p class="text-[10px] sm:text-[11px] font-bold text-sky-600 uppercase tracking-wider">Online · QR</p>
@@ -98,7 +101,7 @@
                             $booking = $transaction->booking;
                             $isOffline = (bool) ($booking->is_offline ?? false);
                             $visitorName = $booking->nama_penanggung_jawab ?: ($booking->user->name ?? 'Pengunjung');
-                            $searchHaystack = strtolower($visitorName.' '.($booking->nama_rombongan ?? '').' '.$transaction->invoice_code);
+                            $searchHaystack = strtolower($visitorName.' '.($booking->nama_rombongan ?? '').' '.$transaction->invoice_code.' '.($transaction->qris_rrn ?? ''));
                         @endphp
                         <tr x-show="(channel === 'all' || channel === '{{ $isOffline ? 'offline' : 'online' }}') && (!search || @js($searchHaystack).includes(search.toLowerCase()))"
                             class="hover:bg-slate-50/70 transition align-middle">
@@ -127,6 +130,11 @@
                             </td>
                             <td class="px-4 py-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">
                                 {{ $transaction->invoice_code }}
+                                @if ($transaction->payment_method === 'qris' && $transaction->qris_rrn)
+                                    <span class="block text-[10px] text-emerald-700 font-semibold">
+                                        RRN: {{ $transaction->qris_rrn }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-4 py-3">
                                 <div class="space-y-0.5">

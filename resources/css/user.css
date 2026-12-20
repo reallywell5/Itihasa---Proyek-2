@@ -3,6 +3,7 @@
 @source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
 @source "../../storage/framework/views/*.php";
 @source "../views/layouts/user.blade.php";
+@source "../views/components/**/*.blade.php";
 @source "../views/user/**/*.blade.php";
 @source "../views/auth/**/*.blade.php";
 @source "../views/partials/**/*.blade.php";
@@ -93,6 +94,8 @@ h3 {
 
 .nav-underline {
     position: relative;
+    display: inline-block;
+    white-space: nowrap;
 }
 
 .nav-underline::after {
@@ -103,7 +106,7 @@ h3 {
     width: 0%;
     height: 1.5px;
     background-color: #8C3B2B;
-    transition: width 0.3s ease;
+    transition: width 0.25s ease;
 }
 
 .nav-underline:hover::after,

@@ -167,11 +167,15 @@ class OfflineBookingController extends Controller
             ]);
 
             $invoiceCode = 'ITH-OFF-'.strtoupper(Str::random(8));
+            $qrisRrn = $paymentMethod === 'qris'
+                ? strtoupper(trim((string) ($validated['qris_rrn'] ?? '')))
+                : null;
 
             $transaction = Transaction::create([
                 'booking_id' => $booking->id,
                 'invoice_code' => $invoiceCode,
                 'payment_method' => $paymentMethod,
+                'qris_rrn' => $qrisRrn !== '' ? $qrisRrn : null,
                 'subtotal' => $totalPrice,
                 'total_amount' => $totalPrice,
                 'payment_status' => 'paid',

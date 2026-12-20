@@ -59,14 +59,24 @@
                 <input type="hidden" name="period" value="{{ $period }}">
 
                 @if($period === 'daily')
-                    <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
-                           class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                    <x-itihasa-datepicker
+                        name="date"
+                        :value="$date"
+                        :max="date('Y-m-d')"
+                        theme="admin"
+                        :compact="true"
+                    />
                     <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
                         Terapkan
                     </button>
                 @elseif($period === 'weekly')
-                    <input type="date" name="date" value="{{ $date }}" max="{{ date('Y-m-d') }}"
-                           class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-[#1e3a8a]">
+                    <x-itihasa-datepicker
+                        name="date"
+                        :value="$date"
+                        :max="date('Y-m-d')"
+                        theme="admin"
+                        :compact="true"
+                    />
                     <button type="submit" class="px-3.5 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold transition">
                         Terapkan Minggu
                     </button>

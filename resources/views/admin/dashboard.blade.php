@@ -67,13 +67,25 @@
         </div>
 
         {{-- FORM CUSTOM DATE RANGE --}}
-        <form method="GET" action="{{ route('admin.dashboard') }}" x-show="showCustom" class="w-full md:w-auto flex items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+        <form method="GET" action="{{ route('admin.dashboard') }}" x-show="showCustom" class="w-full md:w-auto flex flex-wrap items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
             <input type="hidden" name="period" value="custom">
-            <input type="date" name="start_date" value="{{ $customStart ?? now()->subDays(7)->toDateString() }}" required
-                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono">
+            <x-itihasa-datepicker
+                name="start_date"
+                :value="$customStart ?? now()->subDays(7)->toDateString()"
+                :required="true"
+                theme="admin"
+                :compact="true"
+                align="right"
+            />
             <span class="text-xs text-slate-400">s/d</span>
-            <input type="date" name="end_date" value="{{ $customEnd ?? now()->toDateString() }}" required
-                   class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono">
+            <x-itihasa-datepicker
+                name="end_date"
+                :value="$customEnd ?? now()->toDateString()"
+                :required="true"
+                theme="admin"
+                :compact="true"
+                align="right"
+            />
             <button type="submit" class="px-3 py-1.5 {{ $accentBg }} {{ $accentHoverBg }} text-white text-xs font-bold rounded-lg transition">
                 Terapkan
             </button>
