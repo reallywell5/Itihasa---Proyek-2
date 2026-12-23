@@ -970,5 +970,76 @@ class HttpMethodsCoverageTest extends TestCase
             'child_qty' => 4,
             'payment_method' => 'cash',
         ])->assertRedirect();
+
+        // 7. GoogleAuthController::resolveRedirectUri with configured client + https URL
+        config([
+            'services.google.client_id' => 'test-client-id',
+            'services.google.client_secret' => 'test-client-secret',
+            'services.google.redirect' => 'https://example.com/auth/google/callback',
+        ]);
+        $this->get(route('auth.google'))->assertRedirect();
+
+        // 8. PengunjungController fallback jumlah_anggota when ticket_summary and qtys are empty
+        $fallbackBooking = Booking::create([
+            'user_id' => $visitor->id,
+            'museum_id' => $museum->id,
+            'nama_penanggung_jawab' => 'Fallback Guest',
+            'jumlah_anggota' => 2,
+            'kota_asal' => 'Bandung',
+            'no_hp' => '081234567890',
+            'visit_date' => now()->toDateString(),
+            'adult_qty' => 0,
+            'student_qty' => 0,
+            'child_qty' => 0,
+            'total_price' => 40000,
+            'status' => 'confirmed',
+        ]);
+        Transaction::create([
+            'booking_id' => $fallbackBooking->id,
+            'invoice_code' => 'ITH-FALLBACK-01',
+            'subtotal' => 40000,
+            'total_amount' => 40000,
+            'payment_status' => 'paid',
+            'payment_method' => 'qris',
+            'used_at' => now(),
+            'scanned_pax' => 2,
+        ]);
+        $this->actingAs($petugas)->get(route('petugas.pengunjung'))->assertOk();
+
+        // 9. ShiftHandoverController::store with incoming officer & museum admin notification
+        $incomingOfficer = User::create([
+            'name' => 'Petugas Shift 2',
+            'email' => 'shift2@test.com',
+            'password' => bcrypt('Password123!'),
+            'role' => 'staff',
+            'museum_id' => $museum->id,
+        ]);
+        $this->actingAs($petugas)->post(route('petugas.shift-handover.store'), [
+            'notes' => 'Gate aman dan terkendali',
+            'cash_counted' => 150000,
+            'gate_condition' => 'normal',
+            'incoming_officer_id' => $incomingOfficer->id,
+        ])->assertRedirect(route('petugas.shift-handover.index'));
+
+        // 10. BookingController::getSoldQty non-matching ticket_id fallback (return 0)
+        $otherTicket = Ticket::create(['museum_id' => $museum->id, 'ticket_name' => 'Tiket VIP', 'price' => 50000, 'slot' => 20]);
+        $diffDate = now()->addDays(9)->toDateString();
+        Booking::create([
+            'user_id' => $visitor->id,
+            'museum_id' => $museum->id,
+            'nama_penanggung_jawab' => 'VIP Guest',
+            'jumlah_anggota' => 1,
+            'kota_asal' => 'Bandung',
+            'no_hp' => '081234567890',
+            'visit_date' => $diffDate,
+            'adult_qty' => 1,
+            'total_price' => 50000,
+            'ticket_summary' => json_encode([
+                ['ticket_id' => $otherTicket->id, 'ticket_name' => 'Tiket VIP', 'qty' => 1, 'price' => 50000],
+            ]),
+            'status' => 'confirmed',
+        ]);
+        $this->actingAs($visitor)->getJson(route('user.booking.quota', ['museum' => $museum->id, 'visit_date' => $diffDate]))
+            ->assertOk();
     }
 }

@@ -54,9 +54,7 @@ class ArchiveOldScanLogs extends Command
 
         $processedCount = 0;
         $exportDirectory = 'archives/scans';
-        if (! Storage::disk('local')->exists($exportDirectory)) {
-            Storage::disk('local')->makeDirectory($exportDirectory);
-        }
+        Storage::disk('local')->makeDirectory($exportDirectory);
 
         // Proses per chunk 500 data agar hemat memori RAM
         $unarchivedLogsQuery->chunk(500, function ($logs) use (&$processedCount, $exportDirectory) {
@@ -157,11 +155,14 @@ class ArchiveOldScanLogs extends Command
 
                 // Update atau buat entri DailyScanSummary
                 foreach ($dailyGroups as $group) {
-                    $summary = DailyScanSummary::firstOrNew([
-                        'date' => $group['date'],
-                        'museum_id' => $group['museum_id'],
-                        'scanned_by' => $group['scanned_by'],
-                    ]);
+                    $summary = DailyScanSummary::whereDate('date', $group['date'])
+                        ->where('museum_id', $group['museum_id'])
+                        ->where('scanned_by', $group['scanned_by'])
+                        ->first() ?? new DailyScanSummary([
+                            'date' => $group['date'],
+                            'museum_id' => $group['museum_id'],
+                            'scanned_by' => $group['scanned_by'],
+                        ]);
 
                     $summary->total_scans += $group['total_scans'];
                     $summary->successful_scans += $group['successful_scans'];

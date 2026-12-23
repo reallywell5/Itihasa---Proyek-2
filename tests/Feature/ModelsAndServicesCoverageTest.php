@@ -12,6 +12,7 @@ use App\Models\MuseumGallery;
 use App\Models\MuseumSpecialDate;
 use App\Models\Payment;
 use App\Models\Promo;
+use App\Models\QrScanLog;
 use App\Models\Review;
 use App\Models\ReviewReport;
 use App\Models\SystemNotification;
@@ -20,11 +21,13 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Services\NotificationService;
+use App\Services\PassportBadgeService;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ModelsAndServicesCoverageTest extends TestCase
@@ -419,10 +422,129 @@ class ModelsAndServicesCoverageTest extends TestCase
         $this->assertEquals(0, $service->getUnreadCount($visitor));
         $this->assertNotEmpty($service->getCategoryLabel('pembayaran_sukses'));
         $this->assertNotEmpty($service->getCategoryLabel('unknown_cat'));
+        foreach (['qr_terbit', 'operasional', 'pemeliharaan', 'kebijakan', 'darurat'] as $cat) {
+            $this->assertNotEmpty($service->getCategoryLabel($cat));
+        }
+        // Early-return guards in NotificationService
+        $service->notifyBookingCreated(new Booking);
+        $service->notifyPaymentSuccess(new Transaction);
+        $service->notifyPaymentFailed(new Transaction);
+        $service->notifyTicketValidated(new Transaction, 1);
+
+        // PassportBadgeService: 3 museums (Penjelajah Madya + Seni) & 5 museums (Mahapatih Budaya)
+        $badgeService = app(PassportBadgeService::class);
+        $passportUser = User::create([
+            'name' => 'Explorer Badge',
+            'email' => 'explorer.badge@test.com',
+            'password' => bcrypt('Password123!'),
+            'role' => 'visitor',
+        ]);
+        $extraMuseumNames = [
+            'Museum Barli Seni',
+            'Museum Gedung Sate',
+            'Museum Sri Baduga',
+            'Museum Pos Indonesia',
+            'Museum Konferensi Asia Afrika',
+        ];
+        foreach ($extraMuseumNames as $idx => $mName) {
+            $m = Museum::create([
+                'name' => $mName,
+                'address' => 'Jl. Merdeka, Bandung',
+                'description' => 'Museum koleksi',
+                'category' => 'budaya',
+                'opening_time' => '08:00:00',
+                'closing_time' => '16:00:00',
+                'status' => 'active',
+            ]);
+            $b = Booking::create([
+                'user_id' => $passportUser->id,
+                'museum_id' => $m->id,
+                'nama_penanggung_jawab' => 'Explorer Badge',
+                'jumlah_anggota' => 1,
+                'kota_asal' => 'Bandung',
+                'no_hp' => '081234567890',
+                'visit_date' => now()->toDateString(),
+                'adult_qty' => 1,
+                'total_price' => 15000,
+                'status' => 'confirmed',
+            ]);
+            Transaction::create([
+                'booking_id' => $b->id,
+                'invoice_code' => 'ITH-BADGE-'.($idx + 1),
+                'subtotal' => 15000,
+                'total_amount' => 15000,
+                'payment_status' => 'paid',
+                'payment_method' => 'qris',
+                'used_at' => now(),
+                'scanned_pax' => 1,
+            ]);
+
+            if ($idx === 2) {
+                $midData = $badgeService->getPassportData($passportUser);
+                $this->assertEquals('Penjelajah Madya', $midData['rank_name']);
+            }
+        }
+        $topData = $badgeService->getPassportData($passportUser);
+        $this->assertEquals('Mahapatih Budaya', $topData['rank_name']);
 
         // Console commands
         $this->assertEquals(0, Artisan::call('broadcast:deactivate-expired'));
+
+        // SendVisitReminders: first run sends reminder, second run skips already reminded
+        $tomorrowBooking = Booking::create([
+            'user_id' => $visitor->id,
+            'museum_id' => $museum->id,
+            'nama_penanggung_jawab' => 'Visitor Besok',
+            'jumlah_anggota' => 1,
+            'kota_asal' => 'Bandung',
+            'no_hp' => '081234567890',
+            'visit_date' => now()->addDay()->toDateString(),
+            'time_slot' => '09:00 - 11:00',
+            'adult_qty' => 1,
+            'total_price' => 15000,
+            'status' => 'confirmed',
+        ]);
+        Transaction::create([
+            'booking_id' => $tomorrowBooking->id,
+            'invoice_code' => 'ITH-REMIND-01',
+            'subtotal' => 15000,
+            'total_amount' => 15000,
+            'payment_status' => 'paid',
+            'payment_method' => 'qris',
+            'qr_code' => 'QR-REMIND-01',
+        ]);
         $this->assertEquals(0, Artisan::call('itihasa:send-visit-reminders'));
+        $this->assertEquals(0, Artisan::call('itihasa:send-visit-reminders'));
+
+        // ArchiveOldScanLogs: empty -> fresh archive dir -> failed/incident/append + delete-immediately
+        Storage::fake('local');
+        $this->assertEquals(0, Artisan::call('scan:archive-logs'));
+
+        $oldDate = now()->subMonths(8);
+        $log1 = QrScanLog::create([
+            'transaction_id' => $transaction->id,
+            'scanned_by' => $petugas->id,
+            'qr_code_input' => 'QR-OLD-1',
+            'status' => 'failed',
+            'message' => 'Tiket tidak valid',
+            'gate_incident_tag' => 'Anomali Gate',
+            'scanned_pax' => 1,
+            'scanned_at' => $oldDate,
+        ]);
+        $log1->forceFill(['created_at' => $oldDate, 'updated_at' => $oldDate])->save();
+        $this->assertEquals(0, Artisan::call('scan:archive-logs'));
+
+        $log2 = QrScanLog::create([
+            'transaction_id' => $transaction->id,
+            'scanned_by' => $petugas->id,
+            'qr_code_input' => 'QR-OLD-2',
+            'status' => 'success',
+            'message' => 'Berhasil masuk',
+            'scanned_pax' => 2,
+            'scanned_at' => $oldDate,
+        ]);
+        $log2->forceFill(['created_at' => $oldDate, 'updated_at' => $oldDate])->save();
+        $this->assertEquals(0, Artisan::call('scan:archive-logs', ['--delete-immediately' => true]));
 
         // Edge-case coverage for 100% Model classes (Broadcast, Promo, Review, MuseumGallery)
         $this->assertNotNull(Broadcast::forRole('user')->get());

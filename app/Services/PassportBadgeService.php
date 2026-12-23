@@ -74,11 +74,7 @@ class PassportBadgeService
 
         foreach ($visitedTransactions as $index => $tx) {
             $booking = $tx->booking;
-            $museum = $booking->museum ?? null;
-
-            if (! $museum) {
-                continue;
-            }
+            $museum = $booking->museum;
 
             $visitedMuseumIds[] = $museum->id;
             if (! empty($museum->category)) {
@@ -300,7 +296,7 @@ class PassportBadgeService
      */
     protected function ensureBadgePromos(): void
     {
-        try {
+        rescue(function (): void {
             $promosToSeed = [
                 [
                     'code' => 'PERINTIS10',
@@ -352,8 +348,6 @@ class PassportBadgeService
                     ]
                 );
             }
-        } catch (\Throwable $e) {
-            // Silently skip if database connection or schema is unavailable
-        }
+        });
     }
 }

@@ -165,7 +165,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 
     // Fitur E Admin: Kode Promo & Kupon Diskon
     Route::post('/promos/{promo}/toggle', [PromoController::class, 'toggle'])->name('admin.promos.toggle');
-    Route::resource('promos', PromoController::class)->names('admin.promos');
+    Route::resource('promos', PromoController::class)->except(['create', 'show'])->names('admin.promos');
 });
 
 // =============================

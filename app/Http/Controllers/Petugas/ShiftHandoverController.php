@@ -95,16 +95,11 @@ class ShiftHandoverController extends Controller
     {
         $user = Auth::user();
 
-        $incomingRules = ['nullable', 'integer'];
+        $existsRule = Rule::exists('users', 'id')->where('role', 'staff');
         if ($user->museum_id) {
-            $incomingRules[] = Rule::exists('users', 'id')
-                ->where('role', 'staff')
-                ->where('museum_id', $user->museum_id);
-            $incomingRules[] = Rule::notIn([$user->id]);
-        } else {
-            $incomingRules[] = Rule::exists('users', 'id')->where('role', 'staff');
-            $incomingRules[] = Rule::notIn([$user->id]);
+            $existsRule->where('museum_id', $user->museum_id);
         }
+        $incomingRules = ['nullable', 'integer', $existsRule, Rule::notIn([$user->id])];
 
         $validated = $request->validate([
             'notes' => 'required|string|max:1000',

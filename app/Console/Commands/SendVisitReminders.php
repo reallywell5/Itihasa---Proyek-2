@@ -30,9 +30,6 @@ class SendVisitReminders extends Command
 
         foreach ($transactions as $transaction) {
             $booking = $transaction->booking;
-            if (! $booking || ! $booking->user_id) {
-                continue;
-            }
 
             $alreadyReminded = SystemNotification::where('user_id', $booking->user_id)
                 ->where('category', 'visit_reminder')
