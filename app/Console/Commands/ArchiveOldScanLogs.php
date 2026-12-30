@@ -56,8 +56,8 @@ class ArchiveOldScanLogs extends Command
         $exportDirectory = 'archives/scans';
         Storage::disk('local')->makeDirectory($exportDirectory);
 
-        // Proses per chunk 500 data agar hemat memori RAM
-        $unarchivedLogsQuery->chunk(500, function ($logs) use (&$processedCount, $exportDirectory) {
+        // Proses per chunk 500 data berbasis ID (chunkById) agar hemat memori RAM dan tidak melewatkan baris saat is_archived diperbarui
+        $unarchivedLogsQuery->chunkById(500, function ($logs) use (&$processedCount, $exportDirectory) {
             // Kelompokkan log berdasarkan bulan untuk file CSV dan ringkasan harian
             $groupedByMonth = $logs->groupBy(function ($log) {
                 return Carbon::parse($log->scanned_at ?? $log->created_at)->format('Y-m');
@@ -145,10 +145,9 @@ class ArchiveOldScanLogs extends Command
                 $csvData = stream_get_contents($csvHandle);
                 fclose($csvHandle);
 
-                // Simpan atau tambahkan ke CSV
+                // Simpan atau tambahkan ke CSV secara streaming O(1) tanpa membaca ulang seluruh berkas ke RAM
                 if ($csvExists) {
-                    $existing = Storage::disk('local')->get($csvFilename);
-                    Storage::disk('local')->put($csvFilename, $existing.$csvData);
+                    file_put_contents(Storage::disk('local')->path($csvFilename), $csvData, FILE_APPEND);
                 } else {
                     Storage::disk('local')->put($csvFilename, $csvData);
                 }

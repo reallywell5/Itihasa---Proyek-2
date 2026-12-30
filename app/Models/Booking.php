@@ -14,21 +14,16 @@ class Booking extends Model
         'jumlah_anggota',
         'kota_asal',
         'no_hp',
-        'ticket_id',
         'museum_id',
         'promo_id',
         'promo_code',
         'discount_amount',
         'visit_date',
         'time_slot',
-        'adult_qty',
-        'student_qty',
-        'child_qty',
         'total_price',
         'status',
         'reschedule_count',
         'original_visit_date',
-        'ticket_summary',
         'is_rombongan',
         'is_offline',
         'manifest',
@@ -41,6 +36,7 @@ class Booking extends Model
         'is_rombongan' => 'boolean',
         'is_offline' => 'boolean',
         'cancelled_at' => 'datetime',
+        'total_price' => 'integer',
         'discount_amount' => 'integer',
         'reschedule_count' => 'integer',
         'original_visit_date' => 'date',
@@ -90,9 +86,9 @@ class Booking extends Model
         return $this->belongsTo(Museum::class);
     }
 
-    public function ticket()
+    public function items()
     {
-        return $this->belongsTo(Ticket::class);
+        return $this->hasMany(BookingItem::class);
     }
 
     public function review()
@@ -102,31 +98,24 @@ class Booking extends Model
 
     public function getTicketItemsAttribute(): array
     {
-        $items = json_decode($this->ticket_summary ?? '[]', true);
-        if (is_array($items) && ! empty($items)) {
-            return array_map(function ($item) {
-                return [
-                    'ticket_name' => $item['ticket_name'] ?? 'Tiket Museum',
-                    'qty' => (int) ($item['qty'] ?? 1),
-                    'price' => (int) ($item['price'] ?? 0),
-                    'subtotal' => (int) (($item['qty'] ?? 1) * ($item['price'] ?? 0)),
-                ];
-            }, $items);
-        }
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
 
-        $fallback = [];
-        foreach (['adult_qty' => 'Dewasa', 'student_qty' => 'Pelajar', 'child_qty' => 'Anak-anak'] as $field => $label) {
-            $qty = (int) $this->{$field};
-            if ($qty > 0) {
-                $fallback[] = [
-                    'ticket_name' => $label,
-                    'qty' => $qty,
-                    'price' => 0,
-                    'subtotal' => 0,
-                ];
-            }
-        }
+        return $items->map(function (BookingItem $item) {
+            return [
+                'ticket_id' => $item->ticket_id,
+                'ticket_name' => $item->ticket_name,
+                'qty' => (int) $item->quantity,
+                'price' => (int) $item->unit_price,
+                'subtotal' => (int) ($item->quantity * $item->unit_price),
+            ];
+        })->all();
+    }
 
-        return $fallback;
+    public function getTotalPaxAttribute(): int
+    {
+        $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
+        $sum = (int) $items->sum('quantity');
+
+        return $sum > 0 ? $sum : max(1, (int) ($this->jumlah_anggota ?? 1));
     }
 }

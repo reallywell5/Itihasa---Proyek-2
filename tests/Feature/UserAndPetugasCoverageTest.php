@@ -118,12 +118,15 @@ class UserAndPetugasCoverageTest extends TestCase
             'no_hp' => '081234567890',
             'visit_date' => $visitDate,
             'time_slot' => '08:30 - 11:00 WIB',
-            'adult_qty' => 2,
             'total_price' => 40000,
-            'ticket_summary' => json_encode([
-                ['ticket_id' => $ticket->id, 'ticket_name' => 'Tiket Umum', 'qty' => 2, 'price' => 20000],
-            ]),
             'status' => 'pending',
+        ]);
+
+        $booking->items()->create([
+            'ticket_id' => $ticket->id,
+            'ticket_name' => 'Tiket Umum',
+            'quantity' => 2,
+            'unit_price' => 20000,
         ]);
 
         $this->actingAs($visitor)->get(route('user.payment', $booking))->assertOk();

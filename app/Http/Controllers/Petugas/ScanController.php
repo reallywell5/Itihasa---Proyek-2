@@ -55,7 +55,7 @@ class ScanController extends Controller
                     'jumlah_anggota' => (int) ($b->jumlah_anggota ?? 1),
                     'is_rombongan' => (bool) ($b->is_rombongan ?? false),
                     'manifest' => is_array($b->manifest) ? $b->manifest : [],
-                    'scanned_manifest' => is_array($tx->scanned_manifest) ? $tx->scanned_manifest : [],
+                    'scanned_manifest' => [],
                     'scanned_pax' => (int) ($tx->scanned_pax ?? 0),
                     'is_fully_used' => $tx->isFullyUsed(),
                     'used_at' => $tx->used_at?->format('H:i'),
@@ -105,15 +105,11 @@ class ScanController extends Controller
                     $manifestChecked = is_array($item['manifest_checked'] ?? null) ? $item['manifest_checked'] : [];
 
                     $totalMembers = (int) ($tx->booking->jumlah_anggota ?? 1);
-                    $existingManifest = is_array($tx->scanned_manifest) ? $tx->scanned_manifest : [];
-                    $updatedManifest = ! empty($manifestChecked)
-                        ? array_values(array_unique(array_merge($existingManifest, $manifestChecked)))
-                        : (is_array($tx->booking->manifest) ? $tx->booking->manifest : []);
+                    $alreadyScanned = (int) ($tx->scanned_pax ?? 0);
 
-                    if (! empty($updatedManifest)) {
-                        $newPax = count($updatedManifest);
+                    if (! empty($manifestChecked)) {
+                        $newPax = min($totalMembers, $alreadyScanned + count($manifestChecked));
                     } elseif (! empty($item['pax_entered'])) {
-                        $alreadyScanned = (int) ($tx->scanned_pax ?? 0);
                         $newPax = min($totalMembers, $alreadyScanned + max(1, (int) $item['pax_entered']));
                     } else {
                         $newPax = $totalMembers;
@@ -123,10 +119,7 @@ class ScanController extends Controller
 
                     $tx->update([
                         'scanned_by_user_id' => Auth::id(),
-                        'scanned_manifest' => $updatedManifest,
                         'scanned_pax' => $newPax,
-                        'gate_incident_tag' => $item['gate_incident_tag'] ?? $tx->gate_incident_tag,
-                        'gate_notes' => $item['gate_notes'] ?? $tx->gate_notes,
                         'used_at' => $isFull ? $now : null,
                     ]);
 
@@ -267,17 +260,12 @@ class ScanController extends Controller
             $manifestChecked = $request->input('manifest_checked'); // Jika ada data manifes legacy
 
             if ($booking->is_rombongan && is_array($manifestChecked) && ! empty($manifestChecked)) {
-                $existingManifest = is_array($transaction->scanned_manifest) ? $transaction->scanned_manifest : [];
-                $updatedManifest = array_values(array_unique(array_merge($existingManifest, $manifestChecked)));
-                $scannedPax = count($updatedManifest);
+                $scannedPax = min($totalPax, $alreadyScannedPax + count($manifestChecked));
                 $isFullyUsed = $scannedPax >= $totalPax;
 
                 $transaction->update([
                     'scanned_by_user_id' => Auth::id(),
-                    'scanned_manifest' => $updatedManifest,
                     'scanned_pax' => $scannedPax,
-                    'gate_incident_tag' => $gateIncidentTag ?? $transaction->gate_incident_tag,
-                    'gate_notes' => $gateNotes ?? $transaction->gate_notes,
                     'used_at' => $isFullyUsed ? $now : null,
                 ]);
 
@@ -306,8 +294,6 @@ class ScanController extends Controller
                 $transaction->update([
                     'scanned_by_user_id' => Auth::id(),
                     'scanned_pax' => $newScannedPax,
-                    'gate_incident_tag' => $gateIncidentTag ?? $transaction->gate_incident_tag,
-                    'gate_notes' => $gateNotes ?? $transaction->gate_notes,
                     'used_at' => $isFullyUsed ? $now : null,
                 ]);
 
@@ -328,14 +314,10 @@ class ScanController extends Controller
 
             // Normal / Perorangan
             $scannedPax = $totalPax;
-            $allManifest = is_array($booking->manifest) ? $booking->manifest : [];
 
             $transaction->update([
                 'scanned_by_user_id' => Auth::id(),
-                'scanned_manifest' => $allManifest,
                 'scanned_pax' => $scannedPax,
-                'gate_incident_tag' => $gateIncidentTag,
-                'gate_notes' => $gateNotes,
                 'used_at' => $now,
             ]);
 

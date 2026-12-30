@@ -7,7 +7,6 @@ use App\Models\Booking;
 use App\Models\Broadcast;
 use App\Models\Museum;
 use App\Models\MuseumSpecialDate;
-use App\Models\Payment;
 use App\Models\Promo;
 use App\Models\Review;
 use App\Models\Ticket;
@@ -722,12 +721,6 @@ class HttpMethodsCoverageTest extends TestCase
             'payment_status' => 'pending',
             'payment_method' => 'qris',
             'expired_at' => now()->subMinutes(5),
-        ]);
-        Payment::create([
-            'transaction_id' => $expTx->id,
-            'payment_method' => 'qris',
-            'amount' => 15000,
-            'payment_status' => 'pending',
         ]);
         $this->actingAs($admin)->get(route('payments.index'))->assertOk();
         $this->assertEquals('failed', $expTx->fresh()->payment_status);

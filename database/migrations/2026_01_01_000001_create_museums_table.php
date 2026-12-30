@@ -6,27 +6,27 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('museums', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->enum('category', ['museum', 'seni', 'budaya', 'alam', 'religius'])->default('museum');
+            $table->string('status')->default('active');
             $table->string('address');
+            $table->decimal('latitude', 10, 7)->nullable();
+            $table->decimal('longitude', 10, 7)->nullable();
             $table->text('description');
             $table->string('image')->nullable();
-            $table->decimal('rating', 2, 1)->default(0);
             $table->time('opening_time');
             $table->time('closing_time');
+            $table->json('operational_hours')->nullable();
+            $table->json('time_slots')->nullable();
+            $table->json('facilities')->nullable();
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('museums');

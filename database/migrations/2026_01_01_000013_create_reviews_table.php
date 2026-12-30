@@ -10,11 +10,15 @@ return new class extends Migration
     {
         Schema::create('reviews', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('museum_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('booking_id')->constrained()->cascadeOnDelete();
-            $table->unsignedTinyInteger('rating'); // 1-5
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('museum_id')->constrained('museums')->cascadeOnDelete();
+            $table->foreignId('booking_id')->constrained('bookings')->cascadeOnDelete();
+            $table->unsignedTinyInteger('rating');
             $table->text('comment')->nullable();
+            $table->text('admin_reply')->nullable();
+            $table->timestamp('admin_replied_at')->nullable();
+            $table->boolean('is_hidden')->default(false);
+            $table->json('photos')->nullable();
             $table->timestamps();
 
             $table->unique('booking_id');

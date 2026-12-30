@@ -4,9 +4,10 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\BookingItem;
 use App\Models\Museum;
-use App\Models\Payment;
 use App\Models\Promo;
+use App\Models\Ticket;
 use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -78,14 +79,13 @@ class BookingController extends Controller
 
         $total = 0;
         $ticketData = [];
-        $adultQty = 0;
-        $studentQty = 0;
-        $childQty = 0;
+        $totalTiket = 0;
 
-        return DB::transaction(function () use ($request, $museum, $total, $ticketData, $adultQty, $studentQty, $childQty, $isRombongan) {
+        return DB::transaction(function () use ($request, $museum, $total, $ticketData, $totalTiket, $isRombongan) {
 
-            Booking::where('visit_date', $request->visit_date)
-                ->whereNotIn('status', ['cancelled', 'failed'])
+            // Kunci baris tiket museum terkait (record lock InnoDB) untuk mencegah race condition & gap-lock deadlock
+            Ticket::where('museum_id', $museum->id)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
@@ -112,23 +112,15 @@ class BookingController extends Controller
                     return $this->backWithError("Kuota tiket \"{$ticket->ticket_name}\" untuk tanggal {$request->visit_date} tidak mencukupi. Sisa kuota: {$sisaKuota}.");
                 }
 
-                $total += $qty * $ticket->price;
+                $total += $qty * (int) $ticket->price;
+                $totalTiket += $qty;
 
                 $ticketData[] = [
                     'ticket_id' => $ticket->id,
                     'ticket_name' => $ticket->ticket_name,
-                    'qty' => $qty,
-                    'price' => (int) $ticket->price,
+                    'quantity' => $qty,
+                    'unit_price' => (int) $ticket->price,
                 ];
-
-                $nameLower = strtolower($ticket->ticket_name);
-                if (str_contains($nameLower, 'anak') || str_contains($nameLower, 'child')) {
-                    $childQty += $qty;
-                } elseif (str_contains($nameLower, 'pelajar') || str_contains($nameLower, 'mahasiswa') || str_contains($nameLower, 'student')) {
-                    $studentQty += $qty;
-                } else {
-                    $adultQty += $qty;
-                }
             }
 
             if (empty($ticketData)) {
@@ -136,7 +128,6 @@ class BookingController extends Controller
             }
 
             // Pastikan jumlah anggota yang diisi sesuai dengan total tiket yang dipilih
-            $totalTiket = $adultQty + $studentQty + $childQty;
             if ((int) $request->jumlah_anggota !== $totalTiket) {
                 return $this->backWithError("Jumlah anggota ({$request->jumlah_anggota} orang) harus sama dengan total tiket yang dipilih ({$totalTiket} tiket).");
             }
@@ -201,15 +192,13 @@ class BookingController extends Controller
                 'discount_amount' => $discountAmount,
                 'visit_date' => $request->visit_date,
                 'time_slot' => $request->time_slot,
-                'adult_qty' => $adultQty,
-                'student_qty' => $studentQty,
-                'child_qty' => $childQty,
                 'total_price' => $finalPrice,
-                'ticket_summary' => json_encode($ticketData),
                 'status' => 'pending',
                 'is_rombongan' => $isRombongan,
                 'manifest' => $manifestData,
             ]);
+
+            $booking->items()->createMany($ticketData);
 
             rescue(fn () => app(NotificationService::class)->notifyBookingCreated($booking));
 
@@ -319,20 +308,12 @@ class BookingController extends Controller
 
     public function getSoldQty(int $ticketId, string $visitDate): int
     {
-        return Booking::where('visit_date', $visitDate)
-            ->whereNotIn('status', ['cancelled', 'failed'])
-            ->get()
-            ->sum(function ($booking) use ($ticketId) {
-                $items = json_decode($booking->ticket_summary, true) ?? [];
-
-                foreach ($items as $item) {
-                    if (($item['ticket_id'] ?? null) == $ticketId) {
-                        return $item['qty'];
-                    }
-                }
-
-                return 0;
-            });
+        return (int) BookingItem::where('ticket_id', $ticketId)
+            ->whereHas('booking', function ($query) use ($visitDate) {
+                $query->where('visit_date', $visitDate)
+                    ->whereNotIn('status', ['cancelled', 'failed']);
+            })
+            ->sum('quantity');
     }
 
     public function cancel(Request $request, Booking $booking)
@@ -385,7 +366,7 @@ class BookingController extends Controller
                 'cancelled_at' => now(),
             ]);
 
-            // Sinkronkan status payment pada seluruh transaksi yang dibatalkan
+            // Sinkronkan status pembayaran pada seluruh transaksi yang dibatalkan
             $txIds = $lockedBooking->transactions()
                 ->whereIn('payment_status', ['pending', 'paid'])
                 ->lockForUpdate()
@@ -394,9 +375,6 @@ class BookingController extends Controller
             $lockedBooking->transactions()
                 ->whereIn('id', $txIds)
                 ->update(['payment_status' => 'cancelled']);
-
-            Payment::whereIn('transaction_id', $txIds)
-                ->update(['payment_status' => 'failed']);
 
             // Kembalikan kuota kupon diskon promo yang sempat diklaim
             if ($lockedBooking->promo_id) {
@@ -452,14 +430,14 @@ class BookingController extends Controller
             return $this->backWithError("Museum \"{$museum->name}\" tutup pada tanggal {$request->new_visit_date}. Silakan pilih tanggal lain.");
         }
 
-        // Cek ketersediaan kuota tiket di tanggal baru
-        $ticketSummary = json_decode($booking->ticket_summary, true);
-        if (is_array($ticketSummary)) {
+        // Cek ketersediaan kuota tiket di tanggal baru (dari tabel booking_items 3NF)
+        $booking->loadMissing('items');
+        if ($booking->items->isNotEmpty()) {
             $specialDate = $museum->specialDateFor($request->new_visit_date);
 
-            foreach ($ticketSummary as $item) {
-                $ticketId = $item['ticket_id'] ?? null;
-                $qty = (int) ($item['qty'] ?? 0);
+            foreach ($booking->items as $item) {
+                $ticketId = $item->ticket_id;
+                $qty = (int) $item->quantity;
                 if (! $ticketId || $qty <= 0) {
                     continue;
                 }
@@ -488,14 +466,6 @@ class BookingController extends Controller
                 'time_slot' => $request->new_time_slot ?? $booking->time_slot,
                 'reschedule_count' => (int) $booking->reschedule_count + 1,
                 'original_visit_date' => $booking->original_visit_date ?? $oldDate,
-            ]);
-
-            // Catat log kejadian gate pada transaksi terkait untuk transparansi petugas
-            $booking->transactions()->update([
-                'gate_notes' => 'Jadwal kunjungan diubah mandiri oleh pengunjung dari '.
-                    Carbon::parse($oldDate)->translatedFormat('d M Y').
-                    ' ke '.Carbon::parse($request->new_visit_date)->translatedFormat('d M Y').
-                    ($request->new_time_slot ? " ({$request->new_time_slot})" : ''),
             ]);
         });
 

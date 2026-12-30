@@ -15,6 +15,7 @@ class PengunjungController extends Controller
         $transactions = Transaction::with([
             'booking.user',
             'booking.museum',
+            'booking.items',
         ])
             ->where(function ($q) {
                 $q->whereNotNull('used_at')
@@ -28,9 +29,22 @@ class PengunjungController extends Controller
             ->latest('updated_at')
             ->get();
 
-        $adultCount = (int) $transactions->sum(fn ($t) => (int) ($t->booking->adult_qty ?? 0));
-        $studentCount = (int) $transactions->sum(fn ($t) => (int) ($t->booking->student_qty ?? 0));
-        $childCount = (int) $transactions->sum(fn ($t) => (int) ($t->booking->child_qty ?? 0));
+        $adultCount = 0;
+        $studentCount = 0;
+        $childCount = 0;
+
+        foreach ($transactions as $t) {
+            foreach ($t->booking?->items ?? [] as $item) {
+                $nameLower = strtolower($item->ticket_name);
+                if (str_contains($nameLower, 'anak') || str_contains($nameLower, 'child')) {
+                    $childCount += (int) $item->quantity;
+                } elseif (str_contains($nameLower, 'pelajar') || str_contains($nameLower, 'mahasiswa') || str_contains($nameLower, 'student')) {
+                    $studentCount += (int) $item->quantity;
+                } else {
+                    $adultCount += (int) $item->quantity;
+                }
+            }
+        }
 
         $totalPaxFromSummary = $adultCount + $studentCount + $childCount;
         $totalPaxFromScans = (int) $transactions->sum('scanned_pax');
@@ -38,7 +52,7 @@ class PengunjungController extends Controller
 
         $totalTicketsSold = (int) $transactions->sum(function (Transaction $transaction): int {
             $booking = $transaction->booking;
-            $itemsQty = collect($booking->ticket_items)->sum(fn (array $item): int => (int) ($item['qty'] ?? 0));
+            $itemsQty = $booking ? (int) $booking->items->sum('quantity') : 0;
             if ($itemsQty > 0) {
                 return $itemsQty;
             }

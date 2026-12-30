@@ -10,12 +10,11 @@ return new class extends Migration
     {
         Schema::create('review_reports', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('review_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('review_id')->constrained('reviews')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
             $table->text('reason');
             $table->timestamps();
 
-            // 1 user cuma bisa laporkan 1 review sekali
             $table->unique(['review_id', 'user_id']);
         });
     }

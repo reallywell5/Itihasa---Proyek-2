@@ -67,7 +67,7 @@ class UserProfileController extends Controller
         // 4. Transaksi yang SUDAH DIBAYAR (dengan filter status & paginasi)
         $statusFilter = $request->query('status', 'semua');
 
-        $allPaidForStats = Transaction::with('booking')
+        $allPaidForStats = Transaction::with('booking.items')
             ->whereHas('booking', function ($query) use ($user) {
                 $query->where('user_id', $user->id);
             })
@@ -77,15 +77,7 @@ class UserProfileController extends Controller
         $totalTransactions = $allPaidForStats->count();
 
         $totalVisitors = $allPaidForStats->sum(function ($transaction) {
-            $booking = $transaction->booking;
-            $pax = (int) ($booking->jumlah_anggota ?? 0);
-            if ($pax > 0) {
-                return $pax;
-            }
-
-            $sumQty = (int) (($booking->adult_qty ?? 0) + ($booking->student_qty ?? 0) + ($booking->child_qty ?? 0));
-
-            return $sumQty > 0 ? $sumQty : 1;
+            return $transaction->booking ? $transaction->booking->total_pax : 1;
         });
 
         $transactionsQuery = Transaction::with([

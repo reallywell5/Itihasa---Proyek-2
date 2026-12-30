@@ -111,7 +111,7 @@ class PassportBadgeService
                 'color_ring' => $palette['ring'],
                 'badge_class' => $palette['badge'],
                 'rotation' => $rotation,
-                'pax' => ($booking->adult_qty ?? 0) + ($booking->student_qty ?? 0) + ($booking->child_qty ?? 0),
+                'pax' => $booking->total_pax,
                 'review' => $booking->review,
             ];
         }

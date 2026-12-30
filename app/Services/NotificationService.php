@@ -25,7 +25,7 @@ class NotificationService
             return;
         }
 
-        $totalPax = ($booking->adult_qty ?? 0) + ($booking->student_qty ?? 0) + ($booking->child_qty ?? 0);
+        $totalPax = $booking->total_pax;
         $totalFormatted = 'Rp '.number_format((int) $booking->total_price, 0, ',', '.');
         $museumName = $museum->name ?? 'Museum';
 
@@ -72,7 +72,7 @@ class NotificationService
         $museum = $booking->museum;
         $museumName = $museum->name ?? 'Museum';
         $totalFormatted = 'Rp '.number_format($transaction->total_amount, 0, ',', '.');
-        $totalPax = ($booking->adult_qty ?? 0) + ($booking->student_qty ?? 0) + ($booking->child_qty ?? 0);
+        $totalPax = $booking->total_pax;
 
         // 1. Notifikasi ke Pengunjung (User)
         if ($user) {

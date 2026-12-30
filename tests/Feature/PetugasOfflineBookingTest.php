@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Museum;
-use App\Models\Payment;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Models\User;
@@ -200,13 +199,13 @@ class PetugasOfflineBookingTest extends TestCase
         $this->assertNotNull($transaction);
         $response->assertRedirect(route('petugas.offline-booking.receipt', $transaction->id));
 
-        $booking = Booking::first();
+        $booking = Booking::with('items')->first();
         $this->assertNotNull($booking);
         $this->assertSame($this->museumA->id, $booking->museum_id);
         $this->assertSame('Rina Kartika', $booking->nama_penanggung_jawab);
         $this->assertSame(3, (int) $booking->jumlah_anggota);
-        $this->assertSame(3, (int) $booking->adult_qty);
-        $this->assertSame(0, (int) $booking->child_qty);
+        $this->assertCount(1, $booking->items);
+        $this->assertSame(3, (int) $booking->items->first()->quantity);
         $this->assertSame(60000, (int) $booking->total_price);
         $this->assertSame('confirmed', $booking->status);
         $this->assertTrue($booking->is_offline);
@@ -217,11 +216,7 @@ class PetugasOfflineBookingTest extends TestCase
         $this->assertSame(60000, (int) $transaction->total_amount);
         $this->assertSame(3, (int) $transaction->scanned_pax);
         $this->assertNotNull($transaction->used_at);
-
-        $payment = Payment::where('transaction_id', $transaction->id)->first();
-        $this->assertNotNull($payment);
-        $this->assertSame('paid', $payment->payment_status);
-        $this->assertSame(60000, (int) $payment->amount);
+        $this->assertNotNull($transaction->paid_at);
     }
 
     public function test_petugas_can_create_rombongan_offline_booking_with_adult_and_child_tickets(): void
@@ -244,13 +239,13 @@ class PetugasOfflineBookingTest extends TestCase
         $response->assertRedirect(route('petugas.offline-booking.receipt', $transaction->id));
 
         // 5 * 20.000 + 10 * 10.000 = 200.000
-        $booking = Booking::first();
+        $booking = Booking::with('items')->first();
         $this->assertSame($this->museumA->id, $booking->museum_id);
         $this->assertSame('Pak Hendra', $booking->nama_penanggung_jawab);
         $this->assertSame('SDN 01 Sukasari', $booking->nama_rombongan);
         $this->assertSame(15, (int) $booking->jumlah_anggota);
-        $this->assertSame(5, (int) $booking->adult_qty);
-        $this->assertSame(10, (int) $booking->child_qty);
+        $this->assertCount(2, $booking->items);
+        $this->assertSame(15, (int) $booking->items->sum('quantity'));
         $this->assertSame(200000, (int) $booking->total_price);
         $this->assertTrue($booking->is_rombongan);
         $this->assertTrue($booking->is_offline);

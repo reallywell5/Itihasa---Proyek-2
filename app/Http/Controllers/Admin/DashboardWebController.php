@@ -72,7 +72,7 @@ class DashboardWebController extends Controller
             $totalTicketsSold = (int) Booking::whereHas('transactions', function ($q) use ($startDate, $endDate) {
                 $q->where('payment_status', 'paid')
                     ->when($startDate && $endDate, fn ($tq) => $tq->whereBetween('created_at', [$startDate, $endDate]));
-            })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), adult_qty + student_qty + child_qty, 1)'));
+            })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), 1)'));
 
             $totalQrCodes = (int) Transaction::whereNotNull('used_at')
                 ->when($startDate && $endDate, fn ($q) => $q->whereBetween('updated_at', [$startDate, $endDate]))
@@ -97,7 +97,7 @@ class DashboardWebController extends Controller
                     ->whereHas('transactions', function ($q) use ($startDate, $endDate) {
                         $q->where('payment_status', 'paid')
                             ->when($startDate && $endDate, fn ($tq) => $tq->whereBetween('created_at', [$startDate, $endDate]));
-                    })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), adult_qty + student_qty + child_qty, 1)'));
+                    })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), 1)'));
 
                 $ticketsUsed = (int) Transaction::whereNotNull('used_at')
                     ->whereHas('booking', fn ($q) => $q->where('museum_id', $museum->id))
@@ -202,7 +202,7 @@ class DashboardWebController extends Controller
             ->whereHas('transactions', function ($q) use ($startDate, $endDate) {
                 $q->where('payment_status', 'paid')
                     ->when($startDate && $endDate, fn ($tq) => $tq->whereBetween('created_at', [$startDate, $endDate]));
-            })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), adult_qty + student_qty + child_qty, 1)'));
+            })->sum(DB::raw('COALESCE(NULLIF(jumlah_anggota, 0), 1)'));
 
         // 3. Pengunjung Check-in (Scan QR Gate)
         $totalQrCodes = (int) Transaction::whereNotNull('used_at')

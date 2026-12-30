@@ -2,16 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class BroadcastRead extends Model
 {
-    use HasFactory;
-
     public $timestamps = false;
-
-    protected $table = 'broadcast_reads';
 
     protected $fillable = [
         'broadcast_id',

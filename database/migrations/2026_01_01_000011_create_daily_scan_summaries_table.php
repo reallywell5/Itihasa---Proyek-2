@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('daily_scan_summaries', function (Blueprint $table) {
@@ -26,21 +23,10 @@ return new class extends Migration
 
             $table->unique(['date', 'museum_id', 'scanned_by'], 'daily_scan_unique');
         });
-
-        Schema::table('qr_scan_logs', function (Blueprint $table) {
-            $table->boolean('is_archived')->default(false)->after('scanned_pax')->index();
-        });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('qr_scan_logs', function (Blueprint $table) {
-            $table->dropColumn('is_archived');
-        });
-
         Schema::dropIfExists('daily_scan_summaries');
     }
 };

@@ -36,18 +36,18 @@
                     @forelse($payments as $payment)
                         <tr class="hover:bg-slate-50/70 transition align-middle">
                             <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">
-                                {{ $payment->transaction?->invoice_code ?? ('#TRX-' . $payment->transaction_id) }}
+                                {{ $payment->invoice_code ?? ('#TRX-' . $payment->id) }}
                             </td>
                             <td class="px-4 py-3">
                                 <p class="font-semibold text-slate-800">
-                                    {{ $payment->transaction?->booking?->user?->name ?? 'Tamu' }}
+                                    {{ $payment->booking?->user?->name ?? 'Tamu' }}
                                 </p>
                                 <p class="text-[10px] text-slate-400">
-                                    {{ $payment->transaction?->booking?->museum?->name ?? '-' }}
+                                    {{ $payment->booking?->museum?->name ?? '-' }}
                                 </p>
                             </td>
                             <td class="px-4 py-3 text-right font-extrabold text-slate-800 whitespace-nowrap">
-                                Rp {{ number_format($payment->amount ?? 0, 0, ',', '.') }}
+                                Rp {{ number_format($payment->total_amount ?? 0, 0, ',', '.') }}
                             </td>
                             <td class="px-4 py-3 text-center whitespace-nowrap">
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">

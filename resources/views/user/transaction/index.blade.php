@@ -118,7 +118,7 @@
             {{-- RIGHT SUMMARY --}}
             <div>
                 @php
-                    $ticketSummary = json_decode($booking->ticket_summary ?? '[]', true);
+                    $ticketSummary = $booking->ticket_items;
                     $subtotal = collect($ticketSummary)->sum(fn ($item) => $item['qty'] * $item['price']);
                     if ($subtotal == 0) {
                         $subtotal = $booking->total_price;

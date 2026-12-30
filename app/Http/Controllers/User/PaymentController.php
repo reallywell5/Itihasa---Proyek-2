@@ -4,7 +4,6 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Payment;
 use App\Models\Transaction;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -59,8 +58,6 @@ class PaymentController extends Controller
                 'payment_method' => $request->payment_method,
             ]);
 
-            $this->syncPaymentStatus($existingPending, 'pending');
-
             return redirect()
                 ->route('user.payment.show3', $existingPending->id)
                 ->with('success', 'Melanjutkan transaksi pembayaran yang sedang berlangsung.');
@@ -70,18 +67,10 @@ class PaymentController extends Controller
             'booking_id' => $booking->id,
             'invoice_code' => 'ITH-'.strtoupper(uniqid()),
             'payment_method' => $request->payment_method,
-            'subtotal' => $booking->total_price,
-            'total_amount' => $booking->total_price,
+            'subtotal' => (int) $booking->total_price,
+            'total_amount' => (int) $booking->total_price,
             'payment_status' => 'pending',
             'expired_at' => now()->addMinutes(15),
-        ]);
-
-        // Buat record Payment mengikuti transaksi yang baru dibuat
-        Payment::create([
-            'transaction_id' => $transaction->id,
-            'payment_method' => $transaction->payment_method,
-            'amount' => $transaction->total_amount,
-            'payment_status' => 'pending',
         ]);
 
         return redirect()
@@ -108,8 +97,6 @@ class PaymentController extends Controller
             $transaction->update([
                 'payment_status' => 'failed',
             ]);
-
-            $this->syncPaymentStatus($transaction, 'failed');
 
             rescue(fn () => app(NotificationService::class)->notifyPaymentFailed($transaction, 'Waktu pembayaran telah habis (15 menit).'));
 
@@ -144,18 +131,18 @@ class PaymentController extends Controller
 
             if ($transaction->expired_at && now()->greaterThan($transaction->expired_at)) {
                 $transaction->update(['payment_status' => 'failed']);
-                $this->syncPaymentStatus($transaction, 'failed');
 
                 return ['status' => 'expired', 'transaction' => $transaction];
             }
 
-            $transaction->update(['payment_status' => 'paid']);
+            $transaction->update([
+                'payment_status' => 'paid',
+                'paid_at' => now(),
+            ]);
 
             if ($transaction->booking) {
                 $transaction->booking->update(['status' => 'active']);
             }
-
-            $this->syncPaymentStatus($transaction, 'paid', now());
 
             return ['status' => 'paid', 'transaction' => $transaction];
         });
@@ -186,18 +173,5 @@ class PaymentController extends Controller
             ->route('user.transaction.show', $transaction->id)
             ->with('success', 'Pembayaran berhasil dikonfirmasi melalui Midtrans. Tiket QR kamu sudah aktif.')
             ->with('swal_success', 'Pembayaran berhasil dikonfirmasi melalui Midtrans. Tiket QR kamu sudah aktif.');
-    }
-
-    private function syncPaymentStatus(Transaction $transaction, string $status, $paidAt = null): void
-    {
-        Payment::updateOrCreate(
-            ['transaction_id' => $transaction->id],
-            [
-                'payment_method' => $transaction->payment_method,
-                'amount' => $transaction->total_amount,
-                'payment_status' => $status,
-                'paid_at' => $paidAt,
-            ]
-        );
     }
 }

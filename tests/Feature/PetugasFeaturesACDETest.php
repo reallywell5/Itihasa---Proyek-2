@@ -120,8 +120,6 @@ class PetugasFeaturesACDETest extends TestCase
         $this->assertEquals(3, $transaction->remainingPax());
         $this->assertNull($transaction->used_at); // Tiket belum habis karena masih ada 3 orang lagi
         $this->assertFalse($transaction->isFullyUsed());
-        $this->assertContains('Budi', $transaction->scanned_manifest);
-        $this->assertContains('Siti', $transaction->scanned_manifest);
 
         // Gelombang 2: Sisa 3 orang lagi datang ('Dewi', 'Rian', 'Eka')
         $response2 = $this->actingAs($this->petugasUser)->post(route('petugas.qrcodes.validate'), [
@@ -223,8 +221,6 @@ class PetugasFeaturesACDETest extends TestCase
 
         $transaction->refresh();
         $this->assertNotNull($transaction->used_at);
-        $this->assertEquals('⭐ VIP', $transaction->gate_incident_tag);
-        $this->assertEquals('Tamu dinas pendidikan', $transaction->gate_notes);
         $this->assertEquals($this->petugasUser->id, $transaction->scanned_by_user_id);
 
         $this->assertDatabaseHas('qr_scan_logs', [
@@ -273,9 +269,13 @@ class PetugasFeaturesACDETest extends TestCase
         $response->assertSessionHas('success');
         $transaction->refresh();
 
-        $this->assertEquals('♿ Kursi Roda / Difabel', $transaction->gate_incident_tag);
-        $this->assertEquals('Pengunjung membutuhkan jalur rampa dan pendamping museum.', $transaction->gate_notes);
         $this->assertEquals($this->petugasUser->id, $transaction->scanned_by_user_id);
+        $this->assertDatabaseHas('qr_scan_logs', [
+            'transaction_id' => $transaction->id,
+            'gate_incident_tag' => '♿ Kursi Roda / Difabel',
+            'gate_notes' => 'Pengunjung membutuhkan jalur rampa dan pendamping museum.',
+            'status' => 'success',
+        ]);
     }
 
     /**

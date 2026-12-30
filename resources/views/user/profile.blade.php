@@ -268,10 +268,7 @@
                                     $statusClass = 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold';
                                 }
 
-                                $sumQty = (int) (($transaction->booking->adult_qty ?? 0) + ($transaction->booking->student_qty ?? 0) + ($transaction->booking->child_qty ?? 0));
-                                $totalPax = (int) ($transaction->booking->jumlah_anggota ?? 0) > 0
-                                    ? (int) $transaction->booking->jumlah_anggota
-                                    : ($sumQty > 0 ? $sumQty : 1);
+                                $totalPax = $transaction->booking ? $transaction->booking->total_pax : 1;
                             @endphp
 
                             <div class="bg-white rounded-sm border border-neutral-200 hover:border-[#B8860B] overflow-hidden flex flex-col sm:flex-row transition duration-300">

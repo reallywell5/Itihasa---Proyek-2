@@ -7,7 +7,6 @@ use App\Models\Broadcast;
 use App\Models\Museum;
 use App\Models\MuseumGallery;
 use App\Models\MuseumSpecialDate;
-use App\Models\Payment;
 use App\Models\Promo;
 use App\Models\Review;
 use App\Models\ReviewReport;
@@ -225,27 +224,18 @@ class AdminCrudCoverageTest extends TestCase
         ]);
 
         $transaction = Transaction::create([
-            'user_id' => $visitor->id,
             'booking_id' => $booking->id,
             'invoice_code' => 'ITH-ADM-01',
             'subtotal' => 30000,
             'total_amount' => 30000,
             'payment_status' => 'paid',
             'payment_method' => 'qris',
-            'qr_code' => 'QR-ADM-01',
-        ]);
-
-        $payment = Payment::create([
-            'transaction_id' => $transaction->id,
-            'payment_method' => 'qris',
-            'payment_status' => 'paid',
-            'amount' => 30000,
             'paid_at' => now(),
         ]);
 
-        // PaymentWebController
+        // PaymentWebController (Single Source of Truth: transactions)
         $this->actingAs($admin)->get(route('payments.index'))->assertOk();
-        $this->actingAs($admin)->get(route('payments.show', $payment))->assertOk();
+        $this->actingAs($admin)->get(route('payments.show', $transaction))->assertOk();
         $this->actingAs($superAdmin)->get(route('payments.index'))->assertOk();
 
         // ReviewWebController

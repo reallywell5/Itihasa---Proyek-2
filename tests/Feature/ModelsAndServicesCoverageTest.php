@@ -10,7 +10,6 @@ use App\Models\DailyScanSummary;
 use App\Models\Museum;
 use App\Models\MuseumGallery;
 use App\Models\MuseumSpecialDate;
-use App\Models\Payment;
 use App\Models\Promo;
 use App\Models\QrScanLog;
 use App\Models\Review;
@@ -235,25 +234,25 @@ class ModelsAndServicesCoverageTest extends TestCase
             'kota_asal' => 'Bandung',
             'no_hp' => '081234567890',
             'visit_date' => now()->addDays(2)->toDateString(),
-            'adult_qty' => 1,
-            'student_qty' => 1,
-            'child_qty' => 1,
             'total_price' => 45000,
             'status' => 'confirmed',
             'reschedule_count' => 0,
-            'ticket_summary' => json_encode([
-                ['ticket_name' => 'Tiket Umum', 'qty' => 2, 'price' => 15000],
-            ]),
+        ]);
+
+        $bookingItem = $booking->items()->create([
+            'ticket_id' => $ticket->id,
+            'ticket_name' => 'Tiket Umum',
+            'quantity' => 3,
+            'unit_price' => 15000,
         ]);
 
         $this->assertTrue($booking->isReschedulable());
-        $this->assertNull($booking->ticket);
         $this->assertEquals($promo->id, $booking->promo->id);
         $this->assertCount(1, $booking->ticket_items);
-
-        // Fallback ticket_items when ticket_summary is empty
-        $booking->ticket_summary = null;
-        $this->assertCount(3, $booking->ticket_items);
+        $this->assertEquals(3, $booking->total_pax);
+        $this->assertEquals($booking->id, $bookingItem->booking->id);
+        $this->assertEquals($ticket->id, $bookingItem->ticket->id);
+        $this->assertEquals(45000, $bookingItem->subtotal);
 
         // Reschedulable false branches
         $booking->reschedule_count = 1;
@@ -265,29 +264,17 @@ class ModelsAndServicesCoverageTest extends TestCase
         $this->assertFalse($booking->isReschedulable());
 
         $transaction = Transaction::create([
-            'user_id' => $visitor->id,
             'booking_id' => $booking->id,
-            'ticket_id' => $ticket->id,
             'invoice_code' => 'ITH-COV-001',
             'subtotal' => 45000,
             'total_amount' => 45000,
             'payment_status' => 'paid',
             'payment_method' => 'qris',
-            'qr_code' => 'QR-COV-001',
-            'scanned_by' => $petugas->id,
+            'paid_at' => now(),
             'scanned_pax' => 0,
         ]);
 
-        $payment = Payment::create([
-            'transaction_id' => $transaction->id,
-            'payment_method' => 'qris',
-            'payment_status' => 'paid',
-            'amount' => 45000,
-            'paid_at' => now(),
-        ]);
-
-        $this->assertEquals($transaction->id, $payment->transaction->id);
-        $this->assertEquals($payment->id, $transaction->payment->id);
+        $this->assertInstanceOf(HasMany::class, $transaction->scanLogs());
         $this->assertNull($transaction->scannedBy);
         $this->assertEquals($museum->id, $ticket->museum->id);
         $this->assertInstanceOf(HasMany::class, $ticket->transactions());

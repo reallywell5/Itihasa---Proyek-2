@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Petugas\StoreOfflineBookingRequest;
 use App\Models\Booking;
 use App\Models\Museum;
-use App\Models\Payment;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use Illuminate\Http\RedirectResponse;
@@ -62,9 +61,6 @@ class OfflineBookingController extends Controller
         $paymentMethod = $validated['payment_method'];
 
         $ticketLines = [];
-        $adultQty = 0;
-        $studentQty = 0;
-        $childQty = 0;
         $totalPrice = 0;
         $totalPax = 0;
 
@@ -79,11 +75,9 @@ class OfflineBookingController extends Controller
             $ticketLines[] = [
                 'ticket_id' => $ticket->id,
                 'ticket_name' => $ticket->ticket_name,
-                'qty' => $qty,
-                'price' => (int) $ticket->price,
+                'quantity' => $qty,
+                'unit_price' => (int) $ticket->price,
             ];
-
-            [$adultQty, $studentQty, $childQty] = $this->classifyTicketQty($ticket->ticket_name, $qty);
         } else {
             [$fallbackAdult, $fallbackChild] = $this->resolveGroupTickets($museum->tickets);
 
@@ -97,13 +91,12 @@ class OfflineBookingController extends Controller
 
                 abort_if(! $adultTicket, 422, 'Tiket kategori Dewasa tidak tersedia untuk museum ini.');
 
-                $adultQty += $reqAdultQty;
                 $totalPrice += $reqAdultQty * (int) $adultTicket->price;
                 $ticketLines[] = [
                     'ticket_id' => $adultTicket->id,
                     'ticket_name' => $adultTicket->ticket_name.' (Dewasa)',
-                    'qty' => $reqAdultQty,
-                    'price' => (int) $adultTicket->price,
+                    'quantity' => $reqAdultQty,
+                    'unit_price' => (int) $adultTicket->price,
                 ];
             }
 
@@ -114,13 +107,12 @@ class OfflineBookingController extends Controller
 
                 abort_if(! $childTicket, 422, 'Tiket kategori Anak-anak tidak tersedia untuk museum ini.');
 
-                $childQty += $reqChildQty;
                 $totalPrice += $reqChildQty * (int) $childTicket->price;
                 $ticketLines[] = [
                     'ticket_id' => $childTicket->id,
                     'ticket_name' => $childTicket->ticket_name.' (Anak-anak)',
-                    'qty' => $reqChildQty,
-                    'price' => (int) $childTicket->price,
+                    'quantity' => $reqChildQty,
+                    'unit_price' => (int) $childTicket->price,
                 ];
             }
 
@@ -135,9 +127,6 @@ class OfflineBookingController extends Controller
             $visitDate,
             $timeSlot,
             $paymentMethod,
-            $adultQty,
-            $studentQty,
-            $childQty,
             $totalPrice,
             $totalPax,
             $ticketLines
@@ -155,16 +144,14 @@ class OfflineBookingController extends Controller
                 'no_hp' => '-',
                 'visit_date' => $visitDate,
                 'time_slot' => $timeSlot,
-                'adult_qty' => $adultQty,
-                'student_qty' => $studentQty,
-                'child_qty' => $childQty,
                 'total_price' => $totalPrice,
                 'status' => 'confirmed',
-                'ticket_summary' => json_encode($ticketLines),
                 'is_rombongan' => $isRombongan,
                 'is_offline' => true,
                 'manifest' => $isRombongan && $namaRombongan ? [$namaRombongan] : null,
             ]);
+
+            $booking->items()->createMany($ticketLines);
 
             $invoiceCode = 'ITH-OFF-'.strtoupper(Str::random(8));
             $qrisRrn = $paymentMethod === 'qris'
@@ -179,17 +166,10 @@ class OfflineBookingController extends Controller
                 'subtotal' => $totalPrice,
                 'total_amount' => $totalPrice,
                 'payment_status' => 'paid',
+                'paid_at' => now(),
                 'used_at' => now(),
                 'scanned_by_user_id' => $user->id,
                 'scanned_pax' => $totalPax,
-            ]);
-
-            Payment::create([
-                'transaction_id' => $transaction->id,
-                'payment_method' => $paymentMethod,
-                'amount' => $totalPrice,
-                'payment_status' => 'paid',
-                'paid_at' => now(),
             ]);
 
             return $transaction;
@@ -202,7 +182,7 @@ class OfflineBookingController extends Controller
 
     public function receipt(Transaction $transaction): View
     {
-        $transaction->load(['booking.museum', 'payment', 'scannedBy']);
+        $transaction->load(['booking.museum', 'booking.items', 'scannedBy']);
 
         $user = auth()->user();
         abort_if(! $user->museum_id || (int) $transaction->booking?->museum_id !== (int) $user->museum_id, 403, 'Anda tidak memiliki akses ke transaksi museum lain.');
@@ -239,21 +219,5 @@ class OfflineBookingController extends Controller
         }) ?? $tickets->first(fn (Ticket $t): bool => $t->id !== $adultTicket->id) ?? $adultTicket;
 
         return [$adultTicket, $childTicket];
-    }
-
-    /**
-     * @return array{0: int, 1: int, 2: int}
-     */
-    private function classifyTicketQty(string $ticketName, int $qty): array
-    {
-        $nameLower = strtolower($ticketName);
-        if (str_contains($nameLower, 'anak') || str_contains($nameLower, 'child')) {
-            return [0, 0, $qty];
-        }
-        if (str_contains($nameLower, 'pelajar') || str_contains($nameLower, 'mahasiswa') || str_contains($nameLower, 'student')) {
-            return [0, $qty, 0];
-        }
-
-        return [$qty, 0, 0];
     }
 }

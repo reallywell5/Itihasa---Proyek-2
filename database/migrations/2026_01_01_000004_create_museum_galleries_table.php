@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('museum_galleries', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('museum_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('museum_id')->constrained('museums')->cascadeOnDelete();
             $table->string('image_path');
             $table->string('caption')->nullable();
             $table->unsignedInteger('order')->default(0);

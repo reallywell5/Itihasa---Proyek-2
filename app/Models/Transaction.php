@@ -14,21 +14,19 @@ class Transaction extends Model
         'subtotal',
         'total_amount',
         'payment_status',
+        'paid_at',
         'expired_at',
         'used_at',
         'scanned_by_user_id',
-        'scanned_manifest',
         'scanned_pax',
-        'gate_incident_tag',
-        'gate_notes',
     ];
 
     protected $casts = [
         'subtotal' => 'integer',
         'total_amount' => 'integer',
+        'paid_at' => 'datetime',
         'expired_at' => 'datetime',
         'used_at' => 'datetime',
-        'scanned_manifest' => 'array',
         'scanned_pax' => 'integer',
     ];
 
@@ -37,9 +35,9 @@ class Transaction extends Model
         return $this->belongsTo(Booking::class);
     }
 
-    public function payment()
+    public function scanLogs()
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasMany(QrScanLog::class);
     }
 
     public function scannedBy()

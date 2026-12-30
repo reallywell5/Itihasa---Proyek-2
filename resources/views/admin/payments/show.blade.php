@@ -15,7 +15,7 @@
                 Detail Pembayaran #{{ $payment->id }}
             </h1>
             <p class="text-xs text-slate-400">
-                Invoice: <span class="font-bold text-slate-700">{{ $payment->transaction?->invoice_code ?? '-' }}</span>
+                Invoice: <span class="font-bold text-slate-700">{{ $payment->invoice_code ?? '-' }}</span>
             </p>
         </div>
 
@@ -31,28 +31,28 @@
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                 <span class="text-[10px] uppercase font-bold text-slate-400">Kode Invoice</span>
                 <p class="mt-1 text-sm font-bold text-slate-800">
-                    {{ $payment->transaction?->invoice_code ?? '-' }}
+                    {{ $payment->invoice_code ?? '-' }}
                 </p>
             </div>
 
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                 <span class="text-[10px] uppercase font-bold text-slate-400">Total Nominal</span>
                 <p class="mt-1 text-base font-extrabold text-slate-800">
-                    Rp {{ number_format($payment->amount ?? 0, 0, ',', '.') }}
+                    Rp {{ number_format($payment->total_amount ?? 0, 0, ',', '.') }}
                 </p>
             </div>
 
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                 <span class="text-[10px] uppercase font-bold text-slate-400">Museum Terkait</span>
                 <p class="mt-1 text-xs font-bold text-slate-800">
-                    {{ $payment->transaction?->booking?->museum?->name ?? '-' }}
+                    {{ $payment->booking?->museum?->name ?? '-' }}
                 </p>
             </div>
 
             <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100">
                 <span class="text-[10px] uppercase font-bold text-slate-400">Nama Pengunjung</span>
                 <p class="mt-1 text-xs font-bold text-slate-800">
-                    {{ $payment->transaction?->booking?->user?->name ?? 'Tamu' }}
+                    {{ $payment->booking?->user?->name ?? 'Tamu' }}
                 </p>
             </div>
 

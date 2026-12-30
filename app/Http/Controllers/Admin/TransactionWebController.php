@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Payment;
 use App\Models\Ticket;
 use App\Models\Transaction;
 use App\Services\NotificationService;
@@ -47,7 +46,7 @@ class TransactionWebController extends Controller
 
         $periodData = $this->resolveRekapPeriod($request);
 
-        $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo'])
+        $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo', 'booking.items'])
             ->where('payment_status', 'paid')
             ->whereBetween('created_at', [$periodData['startDate'], $periodData['endDate']])
             ->when(! $isSuperAdmin, function ($q) use ($user) {
@@ -76,10 +75,7 @@ class TransactionWebController extends Controller
         });
 
         $totalPax = $transactions->sum(function ($t) {
-            $b = $t->booking;
-            $paxFromQtys = $b ? ((int) ($b->adult_qty ?? 0) + (int) ($b->student_qty ?? 0) + (int) ($b->child_qty ?? 0)) : 0;
-
-            return $paxFromQtys > 0 ? $paxFromQtys : (int) (($b?->jumlah_anggota ?: $t->scanned_pax) ?: 1);
+            return $t->booking ? $t->booking->total_pax : max(1, (int) ($t->scanned_pax ?? 1));
         });
 
         return array_merge($periodData, compact(
@@ -165,7 +161,7 @@ class TransactionWebController extends Controller
 
         $periodData = $this->resolveRekapPeriod($request);
 
-        $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo'])
+        $query = Transaction::with(['booking.user', 'booking.museum', 'booking.promo', 'booking.items'])
             ->where('payment_status', 'paid')
             ->whereBetween('created_at', [$periodData['startDate'], $periodData['endDate']])
             ->when(! $isSuperAdmin, function ($q) use ($user) {
@@ -265,42 +261,29 @@ class TransactionWebController extends Controller
                 'no_hp' => $validated['no_hp'] ?? '-',
                 'jumlah_anggota' => $qty,
                 'visit_date' => $today,
-                'adult_qty' => $qty,
-                'student_qty' => 0,
-                'child_qty' => 0,
-                'total_price' => $total,
+                'total_price' => (int) $total,
                 'status' => 'confirmed',
                 'is_rombongan' => $qty >= 6,
-                'ticket_summary' => json_encode([
-                    [
-                        'ticket_id' => $ticket->id,
-                        'ticket_name' => $ticket->ticket_name,
-                        'qty' => $qty,
-                        'price' => (int) $ticket->price,
-                    ],
-                ]),
+            ]);
+
+            $booking->items()->create([
+                'ticket_id' => $ticket->id,
+                'ticket_name' => $ticket->ticket_name,
+                'quantity' => $qty,
+                'unit_price' => (int) $ticket->price,
             ]);
 
             $tx = Transaction::create([
                 'booking_id' => $booking->id,
                 'invoice_code' => 'POS-'.strtoupper(Str::random(8)),
                 'payment_method' => $method,
-                'subtotal' => $total,
-                'total_amount' => $total,
+                'subtotal' => (int) $total,
+                'total_amount' => (int) $total,
                 'payment_status' => 'paid',
+                'paid_at' => now(),
                 'used_at' => now(),
                 'scanned_by_user_id' => $user->id,
                 'scanned_pax' => $qty,
-                'gate_incident_tag' => 'Loket Fisik (Walk-in)',
-                'gate_notes' => 'Pembelian langsung di loket kasir museum.',
-            ]);
-
-            Payment::create([
-                'transaction_id' => $tx->id,
-                'payment_method' => $method,
-                'amount' => $total,
-                'payment_status' => 'paid',
-                'paid_at' => now(),
             ]);
 
             rescue(fn () => app(NotificationService::class)->notifyPaymentSuccess($tx));

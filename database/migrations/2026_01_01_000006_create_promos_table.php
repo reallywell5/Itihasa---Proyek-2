@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('promos', function (Blueprint $table) {
@@ -27,24 +24,10 @@ return new class extends Migration
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
-
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->foreignId('promo_id')->nullable()->after('museum_id')->constrained('promos')->nullOnDelete();
-            $table->string('promo_code')->nullable()->after('promo_id');
-            $table->unsignedInteger('discount_amount')->default(0)->after('total_price');
-        });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->dropForeign(['promo_id']);
-            $table->dropColumn(['promo_id', 'promo_code', 'discount_amount']);
-        });
-
         Schema::dropIfExists('promos');
     }
 };
